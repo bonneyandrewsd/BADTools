@@ -1,0 +1,20 @@
+{
+  "_help": "Calculation conventions. All resistances in m2K/W. Edit only with a source.",
+  "surfaces": {"source": "BR 443 (2019) 4.1, high-emissivity surfaces (from BS EN ISO 6946)",
+    "rse": 0.04, "rsi": {"wall": 0.13, "roof": 0.10, "floor": 0.17}},
+  "air_layers": {"source": "BR 443 (2019) 4.6 and 4.7.1; slightly ventilated = half the unventilated value per BS EN ISO 6946 6.9.3 (to verify)",
+    "unventilated": 0.18, "slight_factor": 0.5, "lining_15mm": 0.17, "lining_22mm": 0.18},
+  "timber": {"source": "BR 443 (2019) 4.4-4.6",
+    "lambda": 0.13, "wall_fraction": 0.15, "ceiling_joist_fraction": 0.128, "floor_joist_fraction": 0.108,
+    "extra_timbers": 0.01, "batten_600": 0.118, "batten_400": 0.157, "dabs_fraction": 0.20, "dabs_lambda": 0.43},
+  "corrections": {"source": "BR 443 (2019) 4.8 (BS EN ISO 6946 Annex F): air gaps Level 1 default; ignore total corrections under 3%",
+    "air_gap_level_0": 0.0, "air_gap_level_1": 0.01, "air_gap_level_2": 0.04, "ignore_below": 0.03},
+  "roof_space": {"source": "BR 443 (2019) 4.7.6 (BS EN ISO 6946 Table 9: 0.06 tiles only to 0.30 boarded and felted); 0.2 = tiles on felt",
+    "r": 0.2},
+  "condensation": {"source": "Single winter check (owner-approved simplification of BS EN ISO 13788). Humidity class excess at 0 C outside from BS EN ISO 13788 Annex A (to verify). fRsi 0.75 from BRE IP1/06. Still-air vapour permeability 0.2 g.m/MN.s per BS 5250.",
+    "outside_c": 0, "outside_rh": 0.90, "inside_c": 20, "frsi_min": 0.75, "frsi_rsi": 0.25,
+    "class_excess_pa": {"1": 270, "2": 540, "3": 810, "4": 1080, "5": 1350},
+    "class_for_building": {"dwelling": 3, "residential": 4, "other": 2}},
+  "sizes": {"source": "Common board/batt thicknesses for 'Generic' products (owner may edit)",
+    "generic_mm": [25, 30, 40, 50, 60, 70, 75, 80, 90, 100, 110, 120, 125, 140, 150, 160, 170, 180, 200, 225, 250, 270, 300]}
+}

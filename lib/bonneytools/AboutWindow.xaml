@@ -56,6 +56,9 @@
         <TextBlock Style="{StaticResource ToolName}" Text="Add to Families"/>
         <TextBlock Style="{StaticResource Hint}" FontSize="12.5"
                    Text="Add shared parameters to loaded families without opening them."/>
+        <TextBlock Style="{StaticResource ToolName}" Text="U-Value"/>
+        <TextBlock Style="{StaticResource Hint}" FontSize="12.5"
+                   Text="Check a wall, roof or floor type against Part L and find the insulation thickness it needs."/>
 
         <TextBlock x:Name="status_text" Visibility="Collapsed" TextWrapping="Wrap" Margin="0,16,0,0"/>
       </StackPanel>

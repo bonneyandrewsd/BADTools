@@ -20,6 +20,10 @@ if ($LASTEXITCODE -ne 0) { Write-Output 'FAIL test_installer.ps1'; $failed++ }
 foreach ($line in @(powershell -NoProfile -ExecutionPolicy Bypass -File "$root\tests\test_run_update.ps1")) { Write-Output $line }
 if ($LASTEXITCODE -ne 0) { Write-Output 'FAIL test_run_update.ps1'; $failed++ }
 
+# U-Value's maths on IronPython 2.7 (integer division would silently change U).
+foreach ($line in @(powershell -NoProfile -ExecutionPolicy Bypass -File "$root\tests\test_uvalue_ipy.ps1")) { Write-Output $line }
+if ($LASTEXITCODE -ne 0) { Write-Output 'FAIL test_uvalue_ipy.ps1'; $failed++ }
+
 # Each engine runs in its own PowerShell, since two IronPython versions can't share one process.
 foreach ($engine in 'IPY2712PR', 'IPY342') {
     $dir = Join-Path $env:APPDATA "pyRevit-Master\bin\netfx\engines\$engine"

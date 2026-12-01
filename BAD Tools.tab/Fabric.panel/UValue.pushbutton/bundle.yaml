@@ -1,0 +1,6 @@
+title: U-Value
+tooltip: >-
+  Check a wall, roof, floor or ceiling type against Approved Document L (England) and find the insulation
+  thickness it needs. Shows fire and winter condensation risk. Can update the insulation layer of the type.
+  A design-stage guide, not a certified calculation.
+context: doc-project
