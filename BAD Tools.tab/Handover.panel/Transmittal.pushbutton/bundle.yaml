@@ -1,0 +1,7 @@
+title: Transmittal
+tooltip: >-
+  Create a clean, ISO-named transmittal with the worksets you choose removed.
+  Works with the open model, a model on a drive, or an ACC / BIM 360 cloud model.
+  Central and your local file are never changed.
+# zero-doc: the button also works on the Revit Home screen with no model open.
+context: zero-doc

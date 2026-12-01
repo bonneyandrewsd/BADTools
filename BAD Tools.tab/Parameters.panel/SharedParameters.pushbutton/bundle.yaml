@@ -1,0 +1,9 @@
+title: Shared Parameters
+tooltip: >-
+  In a project: see which shared parameters are loaded, select several (Ctrl/Shift), pick
+  their categories from a list, and load them all in one go.
+  In the family editor: add shared parameters to this family the same way.
+# zero-doc = always clickable (projects AND the family editor). script.py checks what's open.
+# Keep a context line: removing one makes Revit look for an availability class that no
+# longer exists ("Availability Command Load Failure") until Revit is restarted.
+context: zero-doc

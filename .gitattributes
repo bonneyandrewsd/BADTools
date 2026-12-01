@@ -1,0 +1,18 @@
+# BAD Tools may be edited on a Mac but runs on Windows.
+# Later lines win, so the general rule comes first and the specific ones after it.
+
+# Everything: let Git normalise text files.
+*       text=auto
+
+# Windows scripts must keep Windows line endings (CRLF), or they can fail with odd errors on users' PCs.
+*.cmd   text eol=crlf
+*.ps1   text eol=crlf
+# The installer .bat is stored with CRLF in the repo too (-text), so GitHub's "Download raw file"
+# gives users a Windows .bat, not one with Unix line endings.
+*.bat   -text
+
+# Binary files: never touch.
+*.png   binary
+*.ico   binary
+*.rvt   binary
+*.rfa   binary

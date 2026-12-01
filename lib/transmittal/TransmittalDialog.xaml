@@ -1,0 +1,187 @@
+<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Handover" Width="780" SizeToContent="Height"
+        WindowStartupLocation="CenterScreen" ResizeMode="NoResize" ShowInTaskbar="False" WindowStyle="None"
+        FontFamily="Segoe UI" FontSize="12.5" UseLayoutRounding="True" TextOptions.TextFormattingMode="Display"
+        Background="{DynamicResource Bg}" Foreground="{DynamicResource Text}">
+  <WindowChrome.WindowChrome>
+    <WindowChrome CaptionHeight="36" ResizeBorderThickness="0" GlassFrameThickness="0" CornerRadius="0" UseAeroCaptionButtons="False"/>
+  </WindowChrome.WindowChrome>
+  <Window.Resources><!--THEME--></Window.Resources>
+
+  <Border BorderBrush="{StaticResource BorderStrong}" BorderThickness="1">
+    <DockPanel>
+      <!-- Title bar -->
+      <Border DockPanel.Dock="Top" Height="36" Background="{StaticResource Surface}"
+              BorderBrush="{StaticResource Border}" BorderThickness="0,0,0,1">
+        <DockPanel>
+          <Button DockPanel.Dock="Right" Style="{StaticResource Chrome}" WindowChrome.IsHitTestVisibleInChrome="True"
+                  AutomationProperties.Name="Close" Click="cancel">
+            <TextBlock Style="{StaticResource Glyph}" FontSize="10" Text="&#xE8BB;"/>
+          </Button>
+          <Image DockPanel.Dock="Left" Source="__ICON__" Width="18" Height="18" Margin="12,0,8,0" RenderOptions.BitmapScalingMode="HighQuality"/>
+          <TextBlock Text="Handover" VerticalAlignment="Center" Foreground="{StaticResource Muted}"/>
+        </DockPanel>
+      </Border>
+
+      <!-- Footer: what will happen, then the actions -->
+      <Border DockPanel.Dock="Bottom" Background="{StaticResource Surface}" BorderBrush="{StaticResource Border}" BorderThickness="0,1,0,0">
+        <DockPanel Margin="20,12">
+          <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Margin="16,0,0,0">
+            <Button Content="Cancel" IsCancel="True" Click="cancel"/>
+            <Button Content="Create transmittal" Style="{StaticResource Primary}" IsDefault="True" Margin="8,0,0,0" Click="export"/>
+          </StackPanel>
+          <TextBlock x:Name="summary_text" VerticalAlignment="Center" TextWrapping="Wrap" Foreground="{StaticResource Muted}"/>
+        </DockPanel>
+      </Border>
+
+      <!-- Source -->
+      <Border DockPanel.Dock="Top" BorderBrush="{StaticResource Border}" BorderThickness="0,0,0,1">
+        <DockPanel Margin="20,14">
+          <TextBlock DockPanel.Dock="Left" Style="{StaticResource Glyph}" FontSize="22" Margin="0,0,14,0"
+                     Foreground="{StaticResource AccentText}" Text="&#xE8A5;"/>
+          <Border DockPanel.Dock="Right" Background="{StaticResource AccentSoft}" CornerRadius="10" Padding="10,3" VerticalAlignment="Center">
+            <TextBlock x:Name="mode_label" FontSize="11.5" FontWeight="SemiBold" Foreground="{StaticResource AccentText}"/>
+          </Border>
+          <StackPanel VerticalAlignment="Center" Margin="0,0,12,0">
+            <TextBlock x:Name="source_label" FontSize="15" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+            <TextBlock x:Name="source_detail" Foreground="{StaticResource Muted}" Margin="0,1,0,0"/>
+          </StackPanel>
+        </DockPanel>
+      </Border>
+
+      <Grid Margin="20,16,20,18">
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="*"/><ColumnDefinition Width="28"/><ColumnDefinition Width="*"/>
+        </Grid.ColumnDefinitions>
+
+        <!-- Left: where it goes and what's in it -->
+        <StackPanel Grid.Column="0">
+          <TextBlock Style="{StaticResource Label}" Text="Save to"/>
+          <DockPanel>
+            <Button DockPanel.Dock="Right" MinWidth="36" Padding="8,6" Margin="6,0,0,0" Click="browse_output"
+                    ToolTip="Choose a folder" AutomationProperties.Name="Choose a folder">
+              <TextBlock Style="{StaticResource Glyph}" FontSize="14" Text="&#xED25;"/>
+            </Button>
+            <TextBox x:Name="output_box" AutomationProperties.Name="Output folder"/>
+          </DockPanel>
+          <DockPanel Margin="0,8,0,0">
+            <TextBlock DockPanel.Dock="Right" Text=".rvt" Margin="8,0,2,0" VerticalAlignment="Center" Foreground="{StaticResource Muted}"/>
+            <TextBox x:Name="name_box" AutomationProperties.Name="File name" TextChanged="update_summary"/>
+          </DockPanel>
+          <TextBlock x:Name="name_hint" Style="{StaticResource Hint}" Margin="0,6,0,0"/>
+
+          <StackPanel x:Name="worksets_group" Margin="0,18,0,0">
+            <DockPanel>
+              <TextBlock x:Name="worksets_count" DockPanel.Dock="Right" Foreground="{StaticResource Muted}"/>
+              <TextBlock Style="{StaticResource Label}" Text="Worksets to include"/>
+            </DockPanel>
+            <DockPanel Margin="0,0,0,6">
+              <Button DockPanel.Dock="Right" Content="None" MinWidth="56" Margin="6,0,0,0" Click="select_none"/>
+              <Button DockPanel.Dock="Right" Content="All" MinWidth="56" Margin="6,0,0,0" Click="select_all"/>
+              <Grid>
+                <TextBox x:Name="filter_box" Padding="26,4,6,4" TextChanged="filter_worksets" AutomationProperties.Name="Filter worksets"/>
+                <TextBlock Style="{StaticResource Glyph}" FontSize="12" Margin="9,0,0,0" HorizontalAlignment="Left"
+                           Foreground="{StaticResource Muted}" IsHitTestVisible="False" Text="&#xE721;"/>
+                <TextBlock x:Name="filter_hint" Text="Filter worksets" Margin="27,0,0,0" VerticalAlignment="Center"
+                           Foreground="{StaticResource Muted}" IsHitTestVisible="False"/>
+              </Grid>
+            </DockPanel>
+            <Border BorderBrush="{StaticResource Border}" BorderThickness="1" CornerRadius="4">
+              <ScrollViewer Height="200" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                <StackPanel x:Name="worksets_panel" Margin="10,6"/>
+              </ScrollViewer>
+            </Border>
+            <Border Background="{StaticResource WarnBg}" CornerRadius="4" Padding="10,8" Margin="0,8,0,0">
+              <DockPanel>
+                <TextBlock DockPanel.Dock="Left" Style="{StaticResource Glyph}" FontSize="13" VerticalAlignment="Top" Margin="0,1,8,0"
+                           Foreground="{StaticResource WarnText}" Text="&#xE7BA;"/>
+                <TextBlock TextWrapping="Wrap" FontSize="11.5" Foreground="{StaticResource WarnText}"
+                           Text="Elements hosted on removed worksets (for example, doors in walls) are removed too. The record lists them."/>
+              </DockPanel>
+            </Border>
+          </StackPanel>
+
+          <Border x:Name="not_workshared_note" Visibility="Collapsed" Background="{StaticResource Surface}" CornerRadius="4"
+                  Padding="12,10" Margin="0,18,0,0">
+            <DockPanel>
+              <TextBlock DockPanel.Dock="Left" Style="{StaticResource Glyph}" FontSize="14" VerticalAlignment="Top" Margin="0,1,10,0"
+                         Foreground="{StaticResource Muted}" Text="&#xE946;"/>
+              <TextBlock Style="{StaticResource Hint}" FontSize="12.5"
+                         Text="This model isn't workshared, so there are no worksets to choose. The transmittal will be a clean copy."/>
+            </DockPanel>
+          </Border>
+        </StackPanel>
+
+        <!-- Right: what gets removed -->
+        <StackPanel Grid.Column="2">
+          <TextBlock Style="{StaticResource Label}" Text="Links and imports"/>
+          <RadioButton x:Name="links_remove" Style="{StaticResource Option}" GroupName="links" IsChecked="True" Click="update_summary">
+            <StackPanel>
+              <TextBlock Text="Remove all" FontWeight="SemiBold"/>
+              <TextBlock Style="{StaticResource Hint}" Margin="0,2,0,0"
+                         Text="Revit, IFC and CAD links, imports and point clouds. Consultants add their own."/>
+            </StackPanel>
+          </RadioButton>
+          <RadioButton x:Name="links_bundle" Style="{StaticResource Option}" GroupName="links" Click="update_summary">
+            <StackPanel>
+              <TextBlock Text="Keep linked models" FontWeight="SemiBold"/>
+              <TextBlock Style="{StaticResource Hint}" Margin="0,2,0,0" Text="Copied into a Links folder next to the transmittal."/>
+            </StackPanel>
+          </RadioButton>
+
+          <TextBlock Style="{StaticResource Label}" Text="Splash sheet" Margin="0,14,0,4"/>
+          <ComboBox x:Name="splash_combo" AutomationProperties.Name="Splash sheet" SelectionChanged="splash_changed"/>
+          <TextBlock x:Name="splash_hint" Style="{StaticResource Hint}" Margin="0,4,0,8"/>
+          <RadioButton x:Name="sheets_splash" GroupName="sheets" IsChecked="True" Margin="0,2" Click="sheets_mode">
+            <TextBlock Text="Keep only the splash sheet"/>
+          </RadioButton>
+          <RadioButton x:Name="sheets_choose" GroupName="sheets" Margin="0,2" Click="sheets_mode">
+            <TextBlock Text="Choose sheets to remove"/>
+          </RadioButton>
+          <StackPanel x:Name="sheets_panel_group" Visibility="Collapsed" Margin="22,4,0,4">
+            <DockPanel Margin="0,0,0,6">
+              <TextBlock x:Name="sheets_count" DockPanel.Dock="Right" VerticalAlignment="Center" Foreground="{StaticResource Muted}"/>
+              <Button Content="All" MinWidth="48" Click="sheets_all_on"/>
+              <Button Content="None" MinWidth="48" Margin="6,0,0,0" HorizontalAlignment="Left" Click="sheets_all_off"/>
+            </DockPanel>
+            <Border BorderBrush="{StaticResource Border}" BorderThickness="1" CornerRadius="4">
+              <ScrollViewer Height="150" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                <StackPanel x:Name="sheets_panel" Margin="10,6"/>
+              </ScrollViewer>
+            </Border>
+          </StackPanel>
+          <RadioButton x:Name="sheets_keep" GroupName="sheets" Margin="0,2" Click="sheets_mode">
+            <TextBlock Text="Keep all sheets"/>
+          </RadioButton>
+
+          <TextBlock Style="{StaticResource Label}" Text="Clean-up" Margin="0,14,0,4"/>
+          <CheckBox x:Name="views_check" Click="toggle_views"><TextBlock Text="Delete views not on sheets"/></CheckBox>
+          <CheckBox x:Name="keep3d_check" Margin="24,4,0,4" IsEnabled="False" Click="update_summary"><TextBlock Text="Keep 3D views"/></CheckBox>
+          <CheckBox x:Name="purge_check" Click="update_summary"><TextBlock Text="Purge unused"/></CheckBox>
+
+          <ToggleButton x:Name="more_toggle" Style="{StaticResource Disclosure}" Content="More options" Margin="0,14,0,4"
+                        Click="toggle_more"/>
+          <StackPanel x:Name="more_panel" Visibility="Collapsed" Margin="18,0,0,0">
+            <CheckBox x:Name="keepws_check" Click="update_summary">
+              <StackPanel>
+                <TextBlock Text="Keep worksets"/>
+                <TextBlock Style="{StaticResource Hint}" Text="Off: the worksets you include are merged into one model."/>
+              </StackPanel>
+            </CheckBox>
+            <CheckBox x:Name="audit_check">
+              <StackPanel>
+                <TextBlock Text="Audit when opening"/>
+                <TextBlock Style="{StaticResource Hint}" Text="Slower. Can fix some file problems."/>
+              </StackPanel>
+            </CheckBox>
+          </StackPanel>
+
+          <Border x:Name="warnings_box" Visibility="Collapsed" Background="{StaticResource WarnBg}" CornerRadius="4" Padding="10,8" Margin="0,14,0,0">
+            <TextBlock x:Name="warnings_text" TextWrapping="Wrap" FontSize="11.5" Foreground="{StaticResource WarnText}"/>
+          </Border>
+        </StackPanel>
+      </Grid>
+    </DockPanel>
+  </Border>
+</Window>

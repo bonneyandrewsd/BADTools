@@ -1,0 +1,6 @@
+title: Add to Families
+tooltip: >-
+  Add shared parameters to families loaded in this project without opening them.
+  Tick parameters and families; each family is edited in the background and reloaded.
+  Values already set in the project are kept, and library files are not changed.
+context: doc-project

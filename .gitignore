@@ -1,0 +1,17 @@
+# Python caches
+*.pyc
+__pycache__/
+
+# Windows / editor clutter
+Thumbs.db
+desktop.ini
+.vs/
+.vscode/
+
+# Revit test output never belongs in the repo
+*.rvt
+*.rfa
+*_backup/
+
+# Excel lock files while a sheet is open
+~$*

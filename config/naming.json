@@ -1,0 +1,11 @@
+{
+  "_help": "Office default for transmittal file names: the Project Information parameter named in file_name_param (the project's ISO 19650 name, e.g. 24017-ABC-XX-ZZ-M3-A-0001), then the separator, then the splash sheet's current revision (e.g. P03). If that parameter is empty, the fields below are used instead, in this order, then the revision. A REQUIRED field (or the revision) that is empty is filled with missing_value (XX, the usual ISO 19650 'not applicable' code), so the export never stops; remove missing_value to make it stop instead. An OPTIONAL field that is empty is left out, along with its separator. Field sources: 'builtin:<ProjectInfo property>' (Number, Name, OrganizationName, ClientName, BuildingName, Author), 'param:<parameter name on Project Information>', or 'date' (uses date_format, default %Y%m%d). To override for one person, copy this file to %APPDATA%\\Handover\\naming.json.",
+  "file_name_param": "Project File Name",
+  "separator": "-",
+  "missing_value": "XX",
+  "fields": [
+    { "key": "ProjectNumber", "source": "builtin:Number", "required": true },
+    { "key": "Originator", "source": "builtin:OrganizationName", "required": true },
+    { "key": "ProjectName", "source": "builtin:Name", "required": false }
+  ]
+}
