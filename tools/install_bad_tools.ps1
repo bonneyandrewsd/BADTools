@@ -3,7 +3,7 @@
 # which fetches this script from GitHub and runs it.
 #
 # It:
-#   1. Installs pyRevit for this user if it's missing (per-user installer, from GitHub).
+#   1. Installs pyRevit 6.4 for this user if it's missing (per-user installer, from GitHub). Pinned: see $PyRevitTag.
 #   2. Makes sure pyRevit is attached to Revit 2024 or later.
 #   3. Removes an old separate Handover or Param install, so nobody gets duplicate tabs.
 #   4. Installs BAD Tools from its GitHub repo (or updates it if it's already there).
@@ -12,7 +12,9 @@ param(
     # The BAD Tools GitHub repo, e.g. https://github.com/bonneyandrewsd/BADTools
     [Parameter(Mandatory = $true)][string]$Repo,
     # The branch users follow. "main" = released versions only.
-    [string]$Branch = "main"
+    [string]$Branch = "main",
+    # The pyRevit release installed when pyRevit is missing ("+" written as %2B for the web address).
+    [string]$PyRevitTag = "v6.4.0.26100%2B0515"
 )
 $ErrorActionPreference = "Stop"
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
@@ -55,7 +57,8 @@ if ($devCopy) {
 $pyrevit = Find-PyRevit
 if (-not $pyrevit) {
     Step "Downloading pyRevit (per-user installer)..."
-    $release = Invoke-RestMethod "https://api.github.com/repos/pyrevitlabs/pyRevit/releases/latest" -Headers @{ "User-Agent" = "BADTools-installer" }
+    # Pinned to the pyRevit BAD Tools is tested on. Move up on purpose, after testing (6.4.0 tested 2026-12-01).
+    $release = Invoke-RestMethod "https://api.github.com/repos/pyrevitlabs/pyRevit/releases/tags/$PyRevitTag" -Headers @{ "User-Agent" = "BADTools-installer" }
     $asset = $release.assets | Where-Object { $_.name -match '^pyRevit_.*_signed\.exe$' -and $_.name -notmatch 'admin' } | Select-Object -First 1
     if (-not $asset) { Fail "Couldn't find the pyRevit installer on GitHub. Install pyRevit manually from github.com/pyrevitlabs/pyRevit/releases, then run this again." }
     $exe = Join-Path $env:TEMP $asset.name

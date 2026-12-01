@@ -37,6 +37,8 @@ instructions for GitHub Desktop and pyRevit. Show what a UI change will look lik
 - Working copy: `Desktop/software/revit/plugin/BADTools.extension` (OneDrive). pyRevit's Custom Extension Directory
   is `...\Desktop\software\revit\plugin`, so **every `*.extension` folder there is loaded**. The old Handover and Param
   folders must not sit next to this one (both define `transmittal`/`param` packages): they go in `plugin\_archive\`.
+- The installer pins pyRevit to the tested release (`$PyRevitTag` in `tools/install_bad_tools.ps1`, 6.4.0). Move it
+  to a newer pyRevit (7.1 is out) only after testing every button on it here.
 - Main machine: the Windows desktop PC (Revit 2024/2025/2026, pyRevit 6.4). Git: GitHub Desktop, or `git` in Git Bash.
   `gh` is not installed.
 - `.gitattributes` keeps `.bat`/`.ps1` in CRLF. Don't remove it.
