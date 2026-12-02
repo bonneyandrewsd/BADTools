@@ -16,6 +16,7 @@ WRONG_KIND = "wrong_kind"
 GROUP_DIFFERS = "group_differs"  # loaded, but the user picked another properties group
 CLASH = "clash"
 READY = "ready"  # Add to Families: status unknown until each family is opened
+NOT_IN_FILE = "not_in_file"  # in the project, but not in the chosen shared parameter file
 
 # Statuses that can be ticked. NEEDS_CATS can be ticked, but Load asks for categories first.
 LOADABLE = (NOT_LOADED, NEEDS_CATS, MISSING_CATS, GROUP_DIFFERS, READY)
@@ -31,6 +32,7 @@ LABELS = {
     GROUP_DIFFERS: (u"▲ Group to change", "WarnText"),
     CLASH: (u"■ Name clash", "Danger"),
     READY: (u"○ Ready", "AccentText"),
+    NOT_IN_FILE: (u"■ Not in file", "Danger"),
 }
 
 
