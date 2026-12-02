@@ -111,6 +111,11 @@
                          Text="This model isn't workshared, so there are no worksets to choose. The transmittal will be a clean copy."/>
             </DockPanel>
           </Border>
+
+          <TextBlock Style="{StaticResource Label}" Text="Remove elements whose Mark is" Margin="0,18,0,4"/>
+          <TextBox x:Name="marks_box" AutomationProperties.Name="Marks to remove" TextChanged="update_summary"/>
+          <TextBlock Style="{StaticResource Hint}" Margin="0,4,0,0" TextWrapping="Wrap"
+                     Text="Exact match, separate values with commas, e.g. NOT ISSUED. Leave empty to remove nothing."/>
         </StackPanel>
 
         <!-- Right: what gets removed -->

@@ -12,7 +12,7 @@ from System.Windows.Media.Animation import DoubleAnimation, EasingMode, Exponent
 
 import bonneytools
 from bonneytools import __version__, compat, theme
-from transmittal import TransmittalError, cloud, naming, sources
+from transmittal import TransmittalError, cloud, marks, naming, sources
 from transmittal.exporter import LINKS_BUNDLE, LINKS_REMOVE, TransmittalJob
 from transmittal.log import _duration
 
@@ -349,6 +349,9 @@ class TransmittalDialog(forms.WPFWindow):
                                                   else "merged into one model"))
         else:
             parts.append("Clean copy")
+        wanted = marks.parse(self.marks_box.Text)
+        if wanted:
+            parts.append("elements marked {} removed".format(" or ".join(wanted)))
         removing = self._sheets_to_remove()
         if removing and self.sheets_splash.IsChecked:
             parts.append("every sheet but {} removed".format(self._splash.number))
@@ -434,6 +437,7 @@ class TransmittalDialog(forms.WPFWindow):
             remove_sheets=self._sheets_to_remove(),
             splash=self._splash.label if self._splash else "",
             revision=self._splash.revision if self._splash else "",
+            marks=marks.parse(self.marks_box.Text),
         )
         self._config.last_output = folder
         if self._splash:

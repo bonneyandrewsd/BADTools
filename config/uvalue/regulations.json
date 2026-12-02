@@ -1,0 +1,58 @@
+{
+  "_help": "Limiting U-values (W/m2K), England. Copied from the official PDFs on 2026-12-01. vol1 = Dwellings, vol2 = Buildings other than dwellings. new = new building; new_element = new or replacement element in an existing building (extensions too); renovated = existing element being renovated: below 'threshold' is fine, worse must reach 'improved'. When a new edition comes out, add it under editions and update start dates.",
+  "start_2026": "2027-03-24",
+  "start_2026_higher_risk": "2027-09-24",
+  "start_source": "AD L 2026 Vol 1, page 'Main changes' (takes effect 24 March 2027; 24 September 2027 for higher-risk buildings; transitional arrangements in Circular Letter 01/2026)",
+  "editions": {
+    "2021": {
+      "vol1": {
+        "new": {"source": "AD L 2021 (incl. 2023 amendments) Vol 1, Table 4.1", "ref": "AD L 2021 Vol 1, Table 4.1",
+                "roof": {"u": 0.16}, "wall": {"u": 0.26}, "floor": {"u": 0.18}, "party_wall": {"u": 0.20}},
+        "new_element": {"source": "AD L 2021 (incl. 2023 amendments) Vol 1, Table 4.2", "ref": "AD L 2021 Vol 1, Table 4.2",
+                "roof": {"u": 0.15}, "wall": {"u": 0.18}, "floor": {"u": 0.18}},
+        "renovated": {"source": "AD L 2021 (incl. 2023 amendments) Vol 1, Table 4.3", "ref": "AD L 2021 Vol 1, Table 4.3",
+                "roof": {"threshold": 0.35, "improved": 0.16},
+                "wall_cavity": {"threshold": 0.70, "improved": 0.55},
+                "wall_int_ext": {"threshold": 0.70, "improved": 0.30},
+                "floor": {"threshold": 0.70, "improved": 0.25}}
+      },
+      "vol2": {
+        "new": {"source": "AD L 2021 (incl. 2023 amendments) Vol 2, Table 4.1", "ref": "AD L 2021 Vol 2, Table 4.1",
+                "roof_flat": {"u": 0.18}, "roof_pitched": {"u": 0.16}, "wall": {"u": 0.26}, "floor": {"u": 0.18}},
+        "new_element": {"source": "AD L 2021 (incl. 2023 amendments) Vol 2, Table 4.1 (new or replacement elements in new and existing buildings)", "ref": "AD L 2021 Vol 2, Table 4.1",
+                "roof_flat": {"u": 0.18}, "roof_pitched": {"u": 0.16}, "wall": {"u": 0.26}, "floor": {"u": 0.18}},
+        "renovated": {"source": "AD L 2021 (incl. 2023 amendments) Vol 2, Table 4.2", "ref": "AD L 2021 Vol 2, Table 4.2",
+                "roof_ceiling": {"threshold": 0.35, "improved": 0.16},
+                "roof_rafters": {"threshold": 0.35, "improved": 0.18},
+                "roof_flat": {"threshold": 0.35, "improved": 0.18},
+                "wall_cavity": {"threshold": 0.70, "improved": 0.55},
+                "wall_int_ext": {"threshold": 0.70, "improved": 0.30},
+                "floor": {"threshold": 0.70, "improved": 0.25}}
+      }
+    },
+    "2026": {
+      "vol1": {
+        "new": {"source": "AD L 2026 Vol 1, Table 3.1", "ref": "AD L 2026 Vol 1, Table 3.1",
+                "roof": {"u": 0.16}, "wall": {"u": 0.26}, "floor": {"u": 0.18}, "party_wall": {"u": 0.20}},
+        "new_element": {"source": "AD L 2026 Vol 1, Table 3.2", "ref": "AD L 2026 Vol 1, Table 3.2",
+                "roof": {"u": 0.15}, "wall": {"u": 0.18}, "floor": {"u": 0.18}},
+        "renovated": {"source": "AD L 2026 Vol 1, Table 3.3", "ref": "AD L 2026 Vol 1, Table 3.3",
+                "roof": {"threshold": 0.35, "improved": 0.16},
+                "wall_cavity": {"threshold": 0.70, "improved": 0.55},
+                "wall_int_ext": {"threshold": 0.70, "improved": 0.30},
+                "floor": {"threshold": 0.70, "improved": 0.25}}
+      },
+      "vol2": {
+        "new": {"source": "AD L 2026 Vol 2, Table 3.1", "ref": "AD L 2026 Vol 2, Table 3.1",
+                "roof": {"u": 0.18}, "wall": {"u": 0.26}, "floor": {"u": 0.18}},
+        "new_element": {"source": "AD L 2026 Vol 2, Table 3.1 (new or replacement elements in new and existing buildings)", "ref": "AD L 2026 Vol 2, Table 3.1",
+                "roof": {"u": 0.18}, "wall": {"u": 0.26}, "floor": {"u": 0.18}},
+        "renovated": {"source": "AD L 2026 Vol 2, Table 3.2", "ref": "AD L 2026 Vol 2, Table 3.2",
+                "roof": {"threshold": 0.35, "improved": 0.18},
+                "wall_cavity": {"threshold": 0.70, "improved": 0.55},
+                "wall_int_ext": {"threshold": 0.70, "improved": 0.30},
+                "floor": {"threshold": 0.70, "improved": 0.25}}
+      }
+    }
+  }
+}

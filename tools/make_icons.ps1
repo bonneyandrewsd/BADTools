@@ -159,6 +159,19 @@ function New-MarkIcon($path, $t) {
     $bmp.Save($path, [System.Drawing.Imaging.ImageFormat]::Png); $g.Dispose(); $bmp.Dispose()
 }
 
+# U-Value: a wall cut open to show its build-up, outer leaf, green insulation, inner leaf.
+function New-FabricIcon($path, $t) {
+    $bmp, $g = New-Canvas
+    $script:OX = 36; $script:OY = 56
+    $pen = New-Pen $t.outline 3
+    $h = 4.4
+    foreach ($leaf in @(@(0, 1.4, $t.window), @(1.4, 2.6, $t.green), @(2.6, 4.0, $t.left))) {
+        Box $g $pen $t $leaf[0] $leaf[1] 0 3.4 0 $h @()
+        Face $g $pen $leaf[2] @(@($leaf[0], 0, $h), @($leaf[1], 0, $h), @($leaf[1], 3.4, $h), @($leaf[0], 3.4, $h))
+    }
+    $bmp.Save($path, [System.Drawing.Imaging.ImageFormat]::Png); $g.Dispose(); $bmp.Dispose()
+}
+
 # Colours match the dialogs' accent and success greens (lib/bonneytools/theme.py).
 $light = @{ outline = "#24323F"; left = "#F3F6F8"; right = "#C5D1DB"; window = "#6E8AA3"; windowDark = "#58748C"
             green = "#4CAF50"; greenEdge = "#3E9443"; greenDark = "#2E7D32"; arrow = "#1F5F99" }
@@ -170,6 +183,7 @@ $icons = @(
     @("Handover.panel\Transmittal.pushbutton", { param($p, $t) $script:OX = 31; $script:OY = 56; New-HandoverIcon $p $t }),
     @("Parameters.panel\SharedParameters.pushbutton", { param($p, $t) New-ParamsIcon $p $t }),
     @("Parameters.panel\AddToFamilies.pushbutton", { param($p, $t) New-FamiliesIcon $p $t }),
+    @("Fabric.panel\UValue.pushbutton", { param($p, $t) New-FabricIcon $p $t }),
     @("About.panel\About.pushbutton", { param($p, $t) New-MarkIcon $p $t })
 )
 foreach ($i in $icons) {

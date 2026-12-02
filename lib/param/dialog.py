@@ -27,7 +27,7 @@ from param import Cancelled, ParamError, binder, families, project, spfile, stat
 _HERE = os.path.dirname(__file__)
 XAML = os.path.join(_HERE, "ParamWindow.xaml")
 _ICONS = os.path.join(bonneytools.EXT_ROOT, "BAD Tools.tab", "Parameters.panel", "SharedParameters.pushbutton")
-_WIDTHS = (26, 240, 150, None, 70, 130)  # None = fill. Must match the XAML headings.
+_WIDTHS = (26, 240, 80, 150, None, 70, 130)  # None = fill. Must match the XAML headings.
 
 PROJECT, FAMILY, ADD_TO_FAMS = "project", "family", "add_to_families"
 
@@ -74,9 +74,11 @@ class Row(object):
         self.clash = clash
         self.classify = classify
         self.mode = mode
+        self.extra = False  # in the project but not in the file: can only be removed
         self.status = None
         self.item = None
         self.check = None
+        self.in_label = None
         self.status_label = None
         self.cats_label = None
         self.kind_label = None
@@ -87,6 +89,7 @@ class Row(object):
         label, colour = status.LABELS.get(self.status, (self.status, "Text"))
         if self.mode == FAMILY and self.status == status.LOADED:
             label = u"● In this family"
+        self.in_label.Text = u"✓" if self.bound is not None else u""
         self.status_label.Text = label
         self.status_label.SetResourceReference(TextBlock.ForegroundProperty, colour)
         self.status_label.ToolTip = self._status_tip()
@@ -106,8 +109,11 @@ class Row(object):
 
     @property
     def can_remove(self):
-        """In the project/family already (or, for the families mode, maybe in a family)."""
-        return self.bound is not None or self.mode == ADD_TO_FAMS
+        """In the project/family already (or, for the families mode, maybe in a family).
+        Parameters not in the file are only removable from projects (not from the family editor)."""
+        if self.mode == ADD_TO_FAMS:
+            return True
+        return self.bound is not None and (not self.extra or self.mode == PROJECT)
 
     @property
     def ticked(self):
@@ -134,6 +140,9 @@ class Row(object):
                 lines.append("Param won't switch Instance/Type.")
         else:
             lines.append("Not in {} yet.".format(where))
+        if self.extra:
+            lines.append("Not in this shared parameter file: often an old parameter, or a duplicate of one "
+                         "with the same name." + (" Remove ticked deletes it." if self.mode == PROJECT else ""))
         if self.clash and self.mode != ADD_TO_FAMS:
             lines.append("{} already has a different parameter with this name.".format(where.capitalize()))
         return "\n".join(lines)
@@ -151,8 +160,8 @@ class ParamWindow(forms.WPFWindow):
         self.load_button.Content = load_label
         self.remove_button.Content = remove_label
         self.cats_head.Text = cats_heading
+        self.in_head.Text = {FAMILY: "In family", ADD_TO_FAMS: ""}.get(mode, "In project")
         self.rows = []
-        self.strangers = []
         self.cat_checks = []
         self.fam_checks = []
 
@@ -204,43 +213,30 @@ class ParamWindow(forms.WPFWindow):
         self.rows = []
         for p in sp_params:
             bound = state.bound.get(p.guid)
-            if bound is not None:
-                choice = status.Choice(bound.categories,
-                                       status.INSTANCE if bound.is_instance else status.TYPE,
-                                       bound.group)
-            else:
-                choice = status.Choice()
-            self.rows.append(Row(p, choice, bound, state.clash_for(p.name, p.guid), self.classify, self.mode))
+            self.rows.append(Row(p, _choice_of(bound), bound, state.clash_for(p.name, p.guid),
+                                 self.classify, self.mode))
 
         in_file = set(p.guid for p in sp_params)
-        self.strangers = sorted((b for g, b in state.bound.items() if g not in in_file),
-                                key=lambda b: b.name.lower())
+        heading = "In {}, but not in this shared parameter file".format(
+            "this family" if self.mode == FAMILY else "this project")
+        for b in [b for g, b in state.bound.items() if g not in in_file] + state.plain:
+            sp = spfile.SpParam(b.name if b.guid else u"{}  (not shared)".format(b.name), b.guid, heading,
+                                "Not in the shared parameter file", "")
+            row = Row(sp, _choice_of(b), b, False, lambda *a: status.NOT_IN_FILE, self.mode)
+            row.extra = True
+            self.rows.append(row)
         self._render()
 
     def _render(self):
         self.param_list.Items.Clear()
         group = None
-        for row in sorted(self.rows, key=lambda r: (r.sp.group.lower(), r.sp.name.lower())):
+        for row in sorted(self.rows, key=lambda r: (r.extra, r.sp.group.lower(), r.sp.name.lower())):
             if row.sp.group != group:
                 group = row.sp.group
                 self.param_list.Items.Add(_heading_item(group, group))
             row.item = self._make_row(row)
             self.param_list.Items.Add(row.item)
             row.refresh()
-
-        if self.strangers:
-            where = "this family" if self.mode == FAMILY else "this project"
-            self.param_list.Items.Add(_heading_item(
-                "In {}, but not in this shared parameter file".format(where), None))
-            for b in self.strangers:
-                item = ListBoxItem()
-                item.IsEnabled = False
-                where_cats = " on " + ", ".join(sorted(b.categories)) if b.categories else ""
-                item.Content = _text(u"■ {}  ({}{})".format(
-                    b.name, "Instance" if b.is_instance else "Type", where_cats), "Danger")
-                item.ToolTip = ("Usually the wrong shared parameter file is chosen, or this is a duplicate "
-                                "of a parameter with the same name. GUID {}").format(b.guid)
-                self.param_list.Items.Add(item)
         self.refilter()
 
     def _make_row(self, row):
@@ -257,14 +253,16 @@ class ParamWindow(forms.WPFWindow):
         name = _text(row.sp.name, trim=True)
         name.ToolTip = u"{}\n\n{}  |  {}".format(row.sp.description or "(no description)",
                                                   row.sp.datatype, row.sp.guid)
+        row.in_label = _text("", "Success")
+        row.in_label.FontWeight = FontWeights.SemiBold
         row.status_label = _text("")
         row.cats_label = _text("", trim=True)
         row.kind_label = _text("")
         row.group_label = _text("", "Muted", trim=True)
 
-        for i, ctl in enumerate((row.check, name, row.status_label, row.cats_label,
+        for i, ctl in enumerate((row.check, name, row.in_label, row.status_label, row.cats_label,
                                  row.kind_label, row.group_label)):
-            if i == 3:
+            if i == 4:
                 ctl.Margin = Thickness(0, 0, 8, 0)
             Grid.SetColumn(ctl, i)
             grid.Children.Add(ctl)
@@ -357,7 +355,8 @@ class ParamWindow(forms.WPFWindow):
         counts = {}
         for row in self.rows:
             counts[row.status] = counts.get(row.status, 0) + 1
-        n = len(self.rows)
+        extra = counts.get(status.NOT_IN_FILE, 0)
+        n = len(self.rows) - extra
         if self.mode == PROJECT:
             self.summary_text.Text = (
                 "{} parameters in the file: {} loaded, {} not loaded, {} with categories to add, "
@@ -366,6 +365,9 @@ class ParamWindow(forms.WPFWindow):
                 counts.get(status.NOT_LOADED, 0) + counts.get(status.NEEDS_CATS, 0),
                 counts.get(status.MISSING_CATS, 0), counts.get(status.GROUP_DIFFERS, 0),
                 counts.get(status.CLASH, 0))
+            if extra:
+                self.summary_text.Text += " {} parameter{} in the project {} not in this file.".format(
+                    extra, "" if extra == 1 else "s", "is" if extra == 1 else "are")
         elif self.mode == FAMILY:
             self.summary_text.Text = "{} parameters in the file: {} in this family ({}), {} not, {} name clashes.".format(
                 n, counts.get(status.LOADED, 0) + counts.get(status.WRONG_KIND, 0)
@@ -460,12 +462,13 @@ class ParamWindow(forms.WPFWindow):
 
     def _load_panel(self):
         """Show the selected rows' settings. With several rows, show only what they share."""
-        rows = self._selected_rows()
+        rows = [r for r in self._selected_rows() if not r.extra]
         self.settings_box.IsEnabled = bool(rows)
         self.cat_box.IsEnabled = bool(rows)
         self.panel_note.Text = ""
         if not rows:
-            self.sel_title.Text = "Select parameters in the list"
+            self.sel_title.Text = ("Parameters not in this file can only be removed" if self._selected_rows()
+                                   else "Select parameters in the list")
             for cb in self.cat_checks:
                 cb.IsChecked = False
             self.kind_instance.IsChecked = False
@@ -490,7 +493,7 @@ class ParamWindow(forms.WPFWindow):
         self.filter_categories(None, None)
 
     def apply(self, sender, args):
-        rows = self._selected_rows()
+        rows = [r for r in self._selected_rows() if not r.extra]
         if not rows:
             return
         picked = [cb.Tag for cb in self.cat_checks if cb.IsChecked]
@@ -570,7 +573,7 @@ class ParamWindow(forms.WPFWindow):
         lines = []
         total = 0
         for r in ticked:
-            n = binder.count_values(self.doc, r.sp.guid, r.bound.categories)
+            n = binder.count_values(self.doc, self._job(r), r.bound.categories)
             total += n
             lines.append(u"• {}: {}".format(r.sp.name, "{} value{}".format(n, "" if n == 1 else "s") if n else "no values"))
         if not forms.alert(
@@ -579,14 +582,16 @@ class ParamWindow(forms.WPFWindow):
                     len(ticked), self.doc.Title, "\n".join(lines[:25]), total, self._LOSS),
                 title="Param: remove", yes=True, no=True):
             return
-        jobs = [binder.Job(r.sp.guid, r.sp.name, [], True, "") for r in ticked]
-        outcomes = binder.remove(self.doc, jobs)
+        outcomes = binder.remove(self.doc, [self._job(r) for r in ticked])
         removed = sum(1 for o in outcomes if o.result == binder.REMOVED)
         msg = ["{} removed, {} not.".format(removed, len(outcomes) - removed)]
         msg += [u"• {}: {}".format(o.job.name, o.message) for o in outcomes if o.result != binder.REMOVED]
         forms.alert("\n".join(msg[:40]), title="Param")
         self.reload()
         self._load_panel()
+
+    def _job(self, r):
+        return binder.Job(r.sp.guid, r.sp.name, [], True, "", r.bound.def_id)
 
     def _remove_family(self, ticked):
         if not forms.alert("Remove {} parameter(s) from {}?\n\n{}\n\n{}".format(
@@ -705,6 +710,13 @@ class ParamWindow(forms.WPFWindow):
                     out.print_md("    - {}: {}".format(r.job.name, r.message))
         forms.alert(summary + ("\n\nThe full list is in the pyRevit output window." if failed or len(by_family) > 1 else ""),
                     title="Param")
+
+
+def _choice_of(bound):
+    """What the user starts with: the project's own settings if it's there already."""
+    if bound is None:
+        return status.Choice()
+    return status.Choice(bound.categories, status.INSTANCE if bound.is_instance else status.TYPE, bound.group)
 
 
 def show(doc, app, mode, uidoc=None):

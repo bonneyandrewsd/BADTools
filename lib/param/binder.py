@@ -23,8 +23,9 @@ ADDED, EXTENDED, UNCHANGED, FAILED = "added", "updated", "unchanged", "failed"
 
 
 class Job(object):
-    def __init__(self, guid, name, categories, is_instance, group_label):
-        self.guid = guid
+    def __init__(self, guid, name, categories, is_instance, group_label, def_id=None):
+        self.guid = guid  # None for a project parameter that isn't shared: then def_id finds it
+        self.def_id = def_id
         self.name = name
         self.categories = categories
         self.is_instance = is_instance
@@ -146,18 +147,29 @@ def _has_value(param):
     return True
 
 
-def count_values(doc, guid, category_names):
-    """How many elements and types have a value in this shared parameter (what removing would lose)."""
+def _definition(doc, job):
+    """The parameter's definition: by GUID for shared parameters, else by its element id."""
+    if job.guid:
+        spe = SharedParameterElement.Lookup(doc, Guid(job.guid))
+    else:
+        spe = doc.GetElement(job.def_id) if job.def_id is not None else None
+    return spe.GetDefinition() if spe is not None else None
+
+
+def count_values(doc, job, category_names):
+    """How many elements and types have a value in this parameter (what removing would lose)."""
     from Autodesk.Revit.DB import FilteredElementCollector  # local: only needed here
     cats = bindable_categories(doc)
-    sys_guid = Guid(guid)
+    key = Guid(job.guid) if job.guid else _definition(doc, job)
+    if key is None:
+        return 0
     n = 0
     for name in category_names:
         cat = cats.get(name.lower())
         if cat is None:
             continue
         for el in FilteredElementCollector(doc).OfCategoryId(cat.Id):
-            if _has_value(el.get_Parameter(sys_guid)):
+            if _has_value(el.get_Parameter(key)):
                 n += 1
     return n
 
@@ -171,10 +183,12 @@ def remove(doc, jobs):
         results = []
         for job in jobs:
             try:
-                spe = SharedParameterElement.Lookup(doc, Guid(job.guid))
-                idef = spe.GetDefinition() if spe is not None else None
+                idef = _definition(doc, job)
                 if idef is None or _get_binding(bmap, idef) is None:
                     results.append(Outcome(job, UNCHANGED, "wasn't a project parameter"))
+                elif not job.guid:  # not shared: unbinding would leave a hidden ParameterElement behind
+                    doc.Delete(job.def_id)
+                    results.append(Outcome(job, REMOVED))
                 elif bmap.Remove(idef):
                     results.append(Outcome(job, REMOVED))
                 else:
@@ -182,7 +196,7 @@ def remove(doc, jobs):
             except Exception as ex:
                 results.append(Outcome(job, FAILED, str(ex)))
         return results
-    return txn.run(doc, "Param: remove shared parameters", work)
+    return txn.run(doc, "Param: remove parameters", work)
 
 
 def apply(doc, app, sp_path, jobs):

@@ -13,7 +13,7 @@ Commits use the GitHub noreply email. Keep office names, server paths and user n
 It replaced two separate extensions, Handover and Param, on 2026-11-25 (`docs/ADR-001-bonney-tools.md`); their full
 git history is in this repo and their design records are in `docs/handover/` and `docs/param/`.
 
-One tab, **BAD Tools**, three panels:
+One tab, **BAD Tools**, four panels:
 - **Handover ▸ Transmittal**: a clean, ISO 19650-named transmittal .rvt with chosen worksets removed, and an Excel record.
   Never syncs or writes to central. Defaults (owner's choice): included worksets merged into one model with no worksets
   (two-pass export: delete excluded, save temp, reopen with DetachAndDiscardWorksets, save; "Keep worksets" turns it off);
@@ -21,12 +21,28 @@ One tab, **BAD Tools**, three panels:
   Name = Project Information `Project File Name` + the chosen **splash sheet**'s current revision (e.g.
   `24017-ABC-XX-ZZ-M3-A-0001-P03`); other sheets removed from the output by number (default: keep only the splash).
   Closed models are opened briefly in the background to read sheets (`sheets.read_closed`).
+  **Remove by Mark** (`marks.py`, added 2026-12-02): elements whose instance Mark exactly equals one of the
+  comma-separated values (capitals ignored, never partial: door D10 is safe from "D1") are deleted after the
+  worksets step, with or without worksets. Not remembered between runs (owner's choice). The record lists
+  them by category, plus unmarked elements lost with them (hosted), and warns if none matched.
   Design: `docs/handover/ADR-001..004`.
 - **Parameters ▸ Shared Parameters** (projects and the family editor) and **Add to Families** (projects): load, remove and
   regroup shared parameters. Design: `docs/param/ADR-001..005`. Key rules: the user picks categories from a list (no
   destination map); match by GUID, never name; never switch Instance/Type or remove categories of a loaded parameter; the
   properties group may change (project and family editor only); Type refused for Rooms, Areas, Spaces, Sheets, Views,
-  Project Information. The window has three modes (PROJECT, FAMILY, ADD_TO_FAMS) in `lib/param/dialog.py`.
+  Project Information. An "In project" ✓ column; project parameters not in the chosen file (shared, or ordinary
+  ones marked "(not shared)") are listed last and can be removed (projects only, not the family editor; ordinary
+  ones by deleting their element, found by ElementId as they have no GUID). The window has three modes (PROJECT, FAMILY, ADD_TO_FAMS) in `lib/param/dialog.py`.
+- **Fabric ▸ U-Value** (projects, added 2026-12-01): reads a wall/roof/floor/ceiling type's layers, calculates U to
+  BS EN ISO 6946 as applied by BR 443 (2019), checks Approved Document L (England, 2021 and 2026 editions, Vol 1 and 2),
+  finds the insulation thickness, fire line by height (Reg 7(2) / ADB), single winter condensation check, and updates
+  **only the insulation layer** (width + material) of the type. A design guide, not a certified calc.
+  Design: `docs/superpowers/specs/2026-12-01-u-value-design.md`; plan: `docs/superpowers/plans/2026-12-01-u-value.md`.
+  Data (owner-edited, every number with a `source`): `config/uvalue/` regulations, materials, insulation, conditions,
+  presets. Out of v1: ground floors, monthly condensation, light steel frame, wall-tie ΔU, rainscreen brackets.
+  Logic is plain Python (`calc`, `targets`, `fire`, `condensation`, `model`, `data`), tested without Revit; `dialog`
+  only draws `model.evaluate()`. **Every calc module starts with `from __future__ import division`**: IronPython 2.7
+  makes 90/1000 = 0 (tests/test_uvalue_ipy.ps1 runs the maths on 2.7).
 - **About**: version, one line per tool, Check for updates, Report a problem.
 
 ## The owner
@@ -65,7 +81,7 @@ instructions for GitHub Desktop and pyRevit. Show what a UI change will look lik
   `BasicFileInfo.IsCentral` is true for locals too: don't use it.
 - Param's list rows are built in code (no WPF data binding to IronPython objects).
 - **Every button keeps a `context:` line** in bundle.yaml (Transmittal, Shared Parameters, About: `zero-doc`; Add to
-  Families: `doc-project`). Adding/removing a context, or moving/renaming a button folder, needs a **Revit restart**:
+  Families, U-Value: `doc-project`). Adding/removing a context, or moving/renaming a button folder, needs a **Revit restart**:
   Reload alone gives "Availability Command Load Failure".
 - pyRevit stores per-button settings under the button's name: Transmittal's are in `[Transmittal_config]` (before the
   merge, `[Handover_config]`: `last_output` was asked for again once). `cloud_region` (`US`/`EMEA`) lives there too.
@@ -96,7 +112,9 @@ BAD Tools.tab/            bundle.yaml (panel order), Handover.panel, Parameters.
 lib/bonneytools/             shared: __init__ (version), theme.py + Theme.xaml, compat, about + AboutWindow.xaml
 lib/transmittal/             Transmittal: dialog (+3 XAML), sources, exporter, worksets, cleanup, naming, links, cloud, log, xlsx, ...
 lib/param/                   Parameters: dialog + ParamWindow.xaml, spfile, project, status, binder, families, txn
+lib/uvalue/                  U-Value: data, calc, targets, fire, condensation, model (pure); revit_io, txn, dialog + XAML
 config/naming.json           the office naming rule (unchanged by the merge)
+config/uvalue/               U-Value data: regulations, materials, insulation, conditions, presets (JSON)
 tests/                       run_tests.ps1, compile_check.ps1, test_*.py
 tools/                       Install BAD Tools.bat, install_bad_tools.ps1, make_icons.ps1, make_release_zip.ps1
 dev/Dev.panel/               API spike button, not loaded. Never commit it inside the .tab folder.

@@ -119,16 +119,18 @@
             <Grid.ColumnDefinitions>
               <ColumnDefinition Width="26"/>
               <ColumnDefinition Width="240"/>
+              <ColumnDefinition Width="80"/>
               <ColumnDefinition Width="150"/>
               <ColumnDefinition Width="*"/>
               <ColumnDefinition Width="70"/>
               <ColumnDefinition Width="130"/>
             </Grid.ColumnDefinitions>
             <TextBlock Grid.Column="1" Style="{StaticResource ColHead}" Text="Parameter"/>
-            <TextBlock Grid.Column="2" Style="{StaticResource ColHead}" Text="Status"/>
-            <TextBlock x:Name="cats_head" Grid.Column="3" Style="{StaticResource ColHead}" Text="Categories"/>
-            <TextBlock Grid.Column="4" Style="{StaticResource ColHead}" Text="Kind"/>
-            <TextBlock Grid.Column="5" Style="{StaticResource ColHead}" Text="Properties group"/>
+            <TextBlock x:Name="in_head" Grid.Column="2" Style="{StaticResource ColHead}" Text="In project"/>
+            <TextBlock Grid.Column="3" Style="{StaticResource ColHead}" Text="Status"/>
+            <TextBlock x:Name="cats_head" Grid.Column="4" Style="{StaticResource ColHead}" Text="Categories"/>
+            <TextBlock Grid.Column="5" Style="{StaticResource ColHead}" Text="Kind"/>
+            <TextBlock Grid.Column="6" Style="{StaticResource ColHead}" Text="Properties group"/>
           </Grid>
 
           <ListBox x:Name="param_list" SelectionMode="Extended" HorizontalContentAlignment="Stretch"

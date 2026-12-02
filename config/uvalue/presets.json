@@ -1,0 +1,51 @@
+{
+  "_help": "Starter build-ups for 'Start blank' (a calculator only: nothing is saved to Revit). Layers outside to inside. material = a name in materials.json; insulation = the layer the thickness finder sizes.",
+  "presets": [
+    {"name": "Masonry cavity wall (brick, PIR partial fill, block)", "element": "wall", "source": "Typical UK build-up (BAD Tools starter)",
+     "layers": [
+       {"name": "Brick, outer leaf", "kind": "solid", "mm": 102.5, "material": "Brick, outer leaf"},
+       {"name": "Cavity", "kind": "air_unvent", "mm": 50},
+       {"name": "Insulation", "kind": "insulation", "mm": 90, "insulation": true},
+       {"name": "Block, aircrete", "kind": "solid", "mm": 100, "material": "Block, aircrete (600 kg/m3)"},
+       {"name": "Plaster dabs", "kind": "lining_dabs", "mm": 15},
+       {"name": "Plasterboard", "kind": "solid", "mm": 12.5, "material": "Plasterboard"}]},
+    {"name": "Timber frame wall (brick, wool between studs)", "element": "wall", "source": "Typical UK build-up (BAD Tools starter)",
+     "layers": [
+       {"name": "Brick, outer leaf", "kind": "solid", "mm": 102.5, "material": "Brick, outer leaf"},
+       {"name": "Cavity (vented)", "kind": "air_slight", "mm": 50},
+       {"name": "Breather membrane", "kind": "solid", "mm": 0.5, "material": "Breather membrane"},
+       {"name": "OSB sheathing", "kind": "solid", "mm": 9, "material": "OSB"},
+       {"name": "Insulation between studs", "kind": "between_timber", "mm": 140, "insulation": true},
+       {"name": "Vapour control layer", "kind": "solid", "mm": 0.25, "material": "Vapour control layer (polythene)"},
+       {"name": "Plasterboard", "kind": "solid", "mm": 12.5, "material": "Plasterboard"}]},
+    {"name": "Pitched roof, insulated at rafters", "element": "roof", "source": "Typical UK build-up (BAD Tools starter)",
+     "layers": [
+       {"name": "Tiles and battens", "kind": "air_vent", "mm": 50},
+       {"name": "Breather membrane", "kind": "solid", "mm": 0.5, "material": "Breather membrane"},
+       {"name": "Insulation between rafters", "kind": "between_timber", "mm": 150, "insulation": true,
+        "bridge": {"fraction": 0.088, "lambda": 0.13}},
+       {"name": "Vapour control layer", "kind": "solid", "mm": 0.25, "material": "Vapour control layer (polythene)"},
+       {"name": "Plasterboard", "kind": "solid", "mm": 12.5, "material": "Plasterboard"}]},
+    {"name": "Loft, insulated at ceiling", "element": "roof", "source": "Typical UK build-up (BAD Tools starter); ceiling joist fraction BR 443 4.5.1",
+     "layers": [
+       {"name": "Ventilated roof space", "kind": "roof_space", "mm": 0},
+       {"name": "Insulation over joists", "kind": "insulation", "mm": 170, "insulation": true},
+       {"name": "Insulation between joists", "kind": "between_timber", "mm": 100, "bridge": {"fraction": 0.128, "lambda": 0.13},
+        "material_lambda": 0.044},
+       {"name": "Plasterboard", "kind": "solid", "mm": 12.5, "material": "Plasterboard"}]},
+    {"name": "Flat roof, warm deck", "element": "roof", "source": "Typical UK build-up (BAD Tools starter)",
+     "layers": [
+       {"name": "Roof membrane", "kind": "solid", "mm": 2, "material": "Bitumen or single-ply roof membrane"},
+       {"name": "Insulation", "kind": "insulation", "mm": 150, "insulation": true},
+       {"name": "Vapour control layer", "kind": "solid", "mm": 0.25, "material": "Vapour control layer (polythene)"},
+       {"name": "Plywood deck", "kind": "solid", "mm": 18, "material": "Plywood"},
+       {"name": "Joist void", "kind": "air_unvent", "mm": 200},
+       {"name": "Plasterboard", "kind": "solid", "mm": 12.5, "material": "Plasterboard"}]},
+    {"name": "Floor over outside (insulated between joists)", "element": "floor", "source": "Typical UK build-up (BAD Tools starter); floor joist fraction BR 443 4.5.3",
+     "layers": [
+       {"name": "Soffit board", "kind": "solid", "mm": 12, "material": "Particleboard or fibreboard"},
+       {"name": "Insulation between joists", "kind": "between_timber", "mm": 200, "insulation": true,
+        "bridge": {"fraction": 0.108, "lambda": 0.13}},
+       {"name": "Chipboard deck", "kind": "solid", "mm": 22, "material": "Particleboard or fibreboard"}]}
+  ]
+}

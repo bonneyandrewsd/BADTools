@@ -7,6 +7,7 @@ A small toolkit for Revit 2024 and later. One tab, **BAD Tools**:
 | **Handover ▸ Transmittal** | Makes a clean, ISO 19650-named transmittal model with the worksets you choose removed, and an Excel record. Works with the open model, a model on a drive, or an ACC / BIM 360 cloud model. Central and your local file are never changed. |
 | **Parameters ▸ Shared Parameters** | See which shared parameters are loaded, pick categories from a list, and load, remove or regroup several at once. Works in projects and in the family editor. |
 | **Parameters ▸ Add to Families** | Add shared parameters to families loaded in the project, without opening them. |
+| **Fabric ▸ U-Value** | Check a wall, roof, floor or ceiling type against Approved Document L, find the insulation thickness it needs (Soprema, Knauf, Rockwool or generic), with fire and winter condensation checks. Can update the type's insulation layer. A design guide, not a certified calculation. |
 | **About** | Version, what each tool does, **Check for updates**, **Report a problem**. |
 
 Every window follows Revit's light or dark theme.
