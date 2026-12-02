@@ -9,14 +9,14 @@ from Autodesk.Revit.DB import CategoryType, FilteredElementCollector
 from bonneytools import __version__, compat
 
 
-def count_by_category(doc, workset_ids):
-    """Model elements per category, counting only elements on the given worksets."""
+def count_by_category(doc, workset_ids=None):
+    """Model elements per category, counting only elements on the given worksets (None = all)."""
     counts = {}
     for el in FilteredElementCollector(doc).WhereElementIsNotElementType():
         cat = el.Category
         if cat is None or cat.CategoryType != CategoryType.Model:
             continue
-        if el.WorksetId.IntegerValue not in workset_ids:
+        if workset_ids is not None and el.WorksetId.IntegerValue not in workset_ids:
             continue
         counts[cat.Name] = counts.get(cat.Name, 0) + 1
     return counts
@@ -83,6 +83,16 @@ def _write_xlsx(source, job, result):
         for cat, n in sorted(result.cascade_losses.items()):
             sheet.row(cat, n, warn=True)
 
+    if job.marks:
+        sheet.section("Removed by Mark: " + ", ".join(job.marks))
+        sheet.table_header("Category", "Elements removed")
+        for cat, n in sorted(result.mark_removed.items()):
+            sheet.row(cat, n)
+        if not result.mark_removed:
+            sheet.row("None", "No element had these Marks", warn=True)
+        for cat, n in sorted(result.mark_losses.items()):
+            sheet.row(cat + " (not marked, hosted on a removed element)", n, warn=True)
+
     sheet.section("Warnings")
     if result.warnings:
         for i, w in enumerate(result.warnings, 1):
@@ -124,6 +134,11 @@ def _write_csv(source, job, result):
         ["Removed from KEPT worksets (hosted on removed elements)"],
     ]
     rows += [["", cat, n] for cat, n in sorted(result.cascade_losses.items())] or [["", "none"]]
+    if job.marks:
+        rows += [[], ["Removed by Mark"] + list(job.marks)]
+        rows += [["", cat, n] for cat, n in sorted(result.mark_removed.items())] or [["", "none"]]
+        rows += [["", cat + " (not marked, hosted on a removed element)", n]
+                 for cat, n in sorted(result.mark_losses.items())]
     rows += [[], ["Warnings"]] + [["", w] for w in result.warnings]
 
     # Text mode with utf-8-sig (Excel then reads accents correctly). Works on IronPython 2.7 and 3.4.

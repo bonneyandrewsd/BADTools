@@ -21,12 +21,18 @@ One tab, **BAD Tools**, four panels:
   Name = Project Information `Project File Name` + the chosen **splash sheet**'s current revision (e.g.
   `24017-ABC-XX-ZZ-M3-A-0001-P03`); other sheets removed from the output by number (default: keep only the splash).
   Closed models are opened briefly in the background to read sheets (`sheets.read_closed`).
+  **Remove by Mark** (`marks.py`, added 2026-12-02): elements whose instance Mark exactly equals one of the
+  comma-separated values (capitals ignored, never partial: door D10 is safe from "D1") are deleted after the
+  worksets step, with or without worksets. Not remembered between runs (owner's choice). The record lists
+  them by category, plus unmarked elements lost with them (hosted), and warns if none matched.
   Design: `docs/handover/ADR-001..004`.
 - **Parameters ▸ Shared Parameters** (projects and the family editor) and **Add to Families** (projects): load, remove and
   regroup shared parameters. Design: `docs/param/ADR-001..005`. Key rules: the user picks categories from a list (no
   destination map); match by GUID, never name; never switch Instance/Type or remove categories of a loaded parameter; the
   properties group may change (project and family editor only); Type refused for Rooms, Areas, Spaces, Sheets, Views,
-  Project Information. The window has three modes (PROJECT, FAMILY, ADD_TO_FAMS) in `lib/param/dialog.py`.
+  Project Information. An "In project" ✓ column; project parameters not in the chosen file (shared, or ordinary
+  ones marked "(not shared)") are listed last and can be removed (projects only, not the family editor; ordinary
+  ones by deleting their element, found by ElementId as they have no GUID). The window has three modes (PROJECT, FAMILY, ADD_TO_FAMS) in `lib/param/dialog.py`.
 - **Fabric ▸ U-Value** (projects, added 2026-12-01): reads a wall/roof/floor/ceiling type's layers, calculates U to
   BS EN ISO 6946 as applied by BR 443 (2019), checks Approved Document L (England, 2021 and 2026 editions, Vol 1 and 2),
   finds the insulation thickness, fire line by height (Reg 7(2) / ADB), single winter condensation check, and updates

@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """The shared export process.
 
-    open detached → delete excluded worksets → (merge kept worksets into one model)
+    open detached → delete excluded worksets → (remove elements by Mark) → (merge kept worksets into one model)
     → (remove links and imports) → (remove sheets) → (delete views not on sheets) → (purge)
     → save → check → (bundle links) → log
 """
@@ -12,7 +12,8 @@ import time
 
 from Autodesk.Revit.DB import BasicFileInfo
 
-from transmittal import Cancelled, TransmittalError, cleanup, dialogs, links, log, revit_io, sheets, txn, worksets
+from transmittal import (Cancelled, TransmittalError, cleanup, dialogs, links, log, marks, revit_io, sheets, txn,
+                         worksets)
 
 LINKS_REMOVE = "remove"   # strip Revit links, CAD links/imports, point clouds (consultants add their own)
 LINKS_BUNDLE = "bundle"   # copy linked models into a Links folder next to the output
@@ -21,7 +22,7 @@ LINKS_BUNDLE = "bundle"   # copy linked models into a Links folder next to the o
 class TransmittalJob(object):
     def __init__(self, output_root, file_name, exclude=None, delete_views=False,
                  keep_3d=False, purge=False, links_mode=LINKS_REMOVE, keep_worksets=False,
-                 audit=False, fast=True, remove_sheets=None, splash="", revision=""):
+                 audit=False, fast=True, remove_sheets=None, splash="", revision="", marks=None):
         self.output_root = output_root
         self.file_name = file_name          # without .rvt; also the output folder's name
         self.exclude = exclude or []        # [WorksetInfo]
@@ -35,6 +36,7 @@ class TransmittalJob(object):
         self.remove_sheets = remove_sheets or []  # sheet numbers; never the splash sheet
         self.splash = splash                # "A000 – Cover", for the record
         self.revision = revision            # the splash sheet's current revision, for the record
+        self.marks = marks or []            # remove elements whose Mark is one of these (exact match)
 
     @property
     def exclude_ids(self):
@@ -59,6 +61,8 @@ class TransmittalResult(object):
         self.purged = 0
         self.links = []
         self.cascade_losses = {}   # category -> elements lost from KEPT worksets
+        self.mark_removed = {}     # category -> elements removed by Mark
+        self.mark_losses = {}      # category -> unmarked elements lost with them (e.g. doors in a marked wall)
         self.warnings = []
         self.seconds = 0
 
@@ -70,6 +74,7 @@ class _OutputCheckFailed(Exception):
 STEPS = [
     "Opening a detached copy",
     "Removing worksets",
+    "Removing elements by Mark",
     "Merging kept worksets into one model",
     "Removing links and imports",
     "Removing sheets",
@@ -144,6 +149,17 @@ def _attempt(app, source, job, result, fast, report):
             )
 
         step(3)
+        if job.marks:
+            before = log.count_by_category(doc)
+            result.mark_removed = marks.remove(doc, job.marks)
+            after = log.count_by_category(doc)
+            lost = dict((cat, before[cat] - after.get(cat, 0) - result.mark_removed.get(cat, 0)) for cat in before)
+            result.mark_losses = dict((cat, n) for cat, n in lost.items() if n > 0)
+            if not result.mark_removed:
+                result.warnings.append("No element has the Mark {}. Check the spelling.".format(
+                    " or ".join(job.marks)))
+
+        step(4)
         if merge:
             # Revit can't switch worksharing off in an open model. So: save the cleaned
             # model to a temp file, check the excluded worksets are really gone, then
@@ -157,26 +173,26 @@ def _attempt(app, source, job, result, fast, report):
                 _check_excluded_gone(stage_path, job.exclude_names)
             doc = revit_io.open_model(app, revit_io.to_model_path(stage_path), True, discard_worksets=True)
 
-        step(4)
+        step(5)
         if job.links_mode == LINKS_REMOVE:
             result.links_removed, result.imports_removed = cleanup.remove_links_and_imports(doc)
 
-        step(5)
+        step(6)
         if job.remove_sheets:
             result.sheets_removed = sheets.remove(doc, job.remove_sheets)
             if result.sheets_removed < len(job.remove_sheets):
                 result.warnings.append("{} of {} sheets to remove weren't found in the model.".format(
                     len(job.remove_sheets) - result.sheets_removed, len(job.remove_sheets)))
 
-        step(6)
+        step(7)
         if job.delete_views:
             result.views_deleted = cleanup.delete_views_not_on_sheets(doc, job.keep_3d)
 
-        step(7)
+        step(8)
         if job.purge:
             result.purged = cleanup.purge_unused(doc)
 
-        step(8)
+        step(9)
         name = job.file_name
         folder = os.path.join(job.output_root, name)
         if not os.path.isdir(folder):
@@ -194,14 +210,14 @@ def _attempt(app, source, job, result, fast, report):
     revit_io.set_transmitted(revit_io.to_model_path(out_path), False)  # never hand over a "transmitted" model
     result.output_path = out_path
 
-    step(9)
+    step(10)
     if merge:
         if BasicFileInfo.Extract(out_path).IsWorkshared:
             raise _OutputCheckFailed("the output still has worksets")
     elif source.is_workshared and job.exclude:
         _check_excluded_gone(out_path, job.exclude_names)
 
-    step(10)
+    step(11)
     if link_refs:
         copied, warns = links.bundle(app, link_refs, os.path.join(os.path.dirname(out_path), "Links"))
         result.warnings.extend(warns)
