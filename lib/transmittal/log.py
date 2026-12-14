@@ -27,6 +27,16 @@ def _duration(seconds):
     return "{} min {} s".format(minutes, secs) if minutes else "{} s".format(secs)
 
 
+LOST_WITH = " (not chosen, hosted on a removed element)"
+
+
+def _removals(job, result):
+    """The removals the user asked for: [(title, what they typed or ticked, removed, also lost)]."""
+    both = [("Removed by Mark", job.marks, result.mark_removed, result.mark_losses),
+            ("Removed by category", job.categories, result.cat_removed, result.cat_losses)]
+    return [r for r in both if r[1]]
+
+
 def write(source, job, result):
     """Write the transmittal record as a formatted Excel sheet. If that ever fails, fall back to CSV."""
     try:
@@ -83,15 +93,15 @@ def _write_xlsx(source, job, result):
         for cat, n in sorted(result.cascade_losses.items()):
             sheet.row(cat, n, warn=True)
 
-    if job.marks:
-        sheet.section("Removed by Mark: " + ", ".join(job.marks))
+    for title, wanted, removed, losses in _removals(job, result):
+        sheet.section(title + ": " + ", ".join(wanted))
         sheet.table_header("Category", "Elements removed")
-        for cat, n in sorted(result.mark_removed.items()):
+        for cat, n in sorted(removed.items()):
             sheet.row(cat, n)
-        if not result.mark_removed:
-            sheet.row("None", "No element had these Marks", warn=True)
-        for cat, n in sorted(result.mark_losses.items()):
-            sheet.row(cat + " (not marked, hosted on a removed element)", n, warn=True)
+        if not removed:
+            sheet.row("None", "No elements were removed", warn=True)
+        for cat, n in sorted(losses.items()):
+            sheet.row(cat + LOST_WITH, n, warn=True)
 
     sheet.section("Warnings")
     if result.warnings:
@@ -134,11 +144,10 @@ def _write_csv(source, job, result):
         ["Removed from KEPT worksets (hosted on removed elements)"],
     ]
     rows += [["", cat, n] for cat, n in sorted(result.cascade_losses.items())] or [["", "none"]]
-    if job.marks:
-        rows += [[], ["Removed by Mark"] + list(job.marks)]
-        rows += [["", cat, n] for cat, n in sorted(result.mark_removed.items())] or [["", "none"]]
-        rows += [["", cat + " (not marked, hosted on a removed element)", n]
-                 for cat, n in sorted(result.mark_losses.items())]
+    for title, wanted, removed, losses in _removals(job, result):
+        rows += [[], [title] + list(wanted)]
+        rows += [["", cat, n] for cat, n in sorted(removed.items())] or [["", "none"]]
+        rows += [["", cat + LOST_WITH, n] for cat, n in sorted(losses.items())]
     rows += [[], ["Warnings"]] + [["", w] for w in result.warnings]
 
     # Text mode with utf-8-sig (Excel then reads accents correctly). Works on IronPython 2.7 and 3.4.

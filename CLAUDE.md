@@ -25,6 +25,12 @@ One tab, **BAD Tools**, four panels:
   comma-separated values (capitals ignored, never partial: door D10 is safe from "D1") are deleted after the
   worksets step, with or without worksets. Not remembered between runs (owner's choice). The record lists
   them by category, plus unmarked elements lost with them (hosted), and warns if none matched.
+  **Remove by category** (`categories.py`, added 2026-12-10): a fixed list of building categories, ticked in
+  pyRevit's list picker (a closed model is read with its worksets closed, so "what's in this model" can't be
+  known). Whole categories, runs after Mark in the same step, not remembered between runs. Both count
+  what is really gone after the commit (`cleanup.delete_counted`); anything Revit kept is a warning.
+  Errors Revit can't fix by deleting elements undo only that step (`QuietFailures` rolls it back, no
+  pop-up) and Revit's own words go in the record; the done screen lists the first 4 warnings in full.
   Design: `docs/handover/ADR-001..004`.
 - **Parameters ▸ Shared Parameters** (projects and the family editor) and **Add to Families** (projects): load, remove and
   regroup shared parameters. Design: `docs/param/ADR-001..005`. Key rules: the user picks categories from a list (no

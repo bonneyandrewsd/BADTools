@@ -133,6 +133,19 @@ def purge_unused(doc, max_passes=5):
     return total
 
 
+def delete_counted(doc, name, elements):
+    """Delete elements in one transaction. Returns (removed, refused) as {category name: count},
+    checked after the commit, because Revit can refuse or undo a deletion without an exception."""
+    found = [(el.Id, el.Category.Name if el.Category is not None else "Other") for el in elements]
+    if found:
+        txn.run(doc, name, lambda: _delete_ids(doc, [eid for eid, _ in found]))
+    removed, refused = {}, {}
+    for eid, cat in found:
+        counts = removed if doc.GetElement(eid) is None else refused
+        counts[cat] = counts.get(cat, 0) + 1
+    return removed, refused
+
+
 def _delete_ids(doc, ids):
     """Delete ids in one call. If that fails, delete one by one and skip the ones Revit refuses."""
     try:

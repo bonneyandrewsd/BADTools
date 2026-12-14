@@ -74,7 +74,7 @@
 
         <Border x:Name="warn_box" Visibility="Collapsed" Background="{StaticResource WarnBg}" CornerRadius="4" Padding="10,8" Margin="0,12,0,0">
           <DockPanel>
-            <TextBlock DockPanel.Dock="Left" Style="{StaticResource Glyph}" FontSize="13" Margin="0,0,8,0"
+            <TextBlock DockPanel.Dock="Left" Style="{StaticResource Glyph}" FontSize="13" Margin="0,2,8,0" VerticalAlignment="Top"
                        Foreground="{StaticResource WarnText}" Text="&#xE7BA;"/>
             <TextBlock x:Name="warn_text" TextWrapping="Wrap" Foreground="{StaticResource WarnText}"/>
           </DockPanel>

@@ -22,17 +22,13 @@ def is_marked(mark, wanted):
 
 
 def remove(doc, wanted):
-    """Delete the marked elements in one transaction. Returns {category name: elements removed}."""
+    """Delete the marked elements. Returns (removed, refused) as {category name: count}."""
     from Autodesk.Revit.DB import BuiltInParameter, FilteredElementCollector
-    from transmittal import cleanup, txn
+    from transmittal import cleanup
 
-    by_cat, ids = {}, []
+    found = []
     for el in FilteredElementCollector(doc).WhereElementIsNotElementType():
         param = el.get_Parameter(BuiltInParameter.ALL_MODEL_MARK)
         if param is not None and is_marked(param.AsString(), wanted):
-            name = el.Category.Name if el.Category is not None else "Other"
-            by_cat[name] = by_cat.get(name, 0) + 1
-            ids.append(el.Id)
-    if ids:
-        txn.run(doc, "Remove elements by Mark", lambda: cleanup._delete_ids(doc, ids))
-    return by_cat
+            found.append(el)
+    return cleanup.delete_counted(doc, "Remove elements by Mark", found)
