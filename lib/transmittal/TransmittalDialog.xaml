@@ -88,7 +88,7 @@
               </Grid>
             </DockPanel>
             <Border BorderBrush="{StaticResource Border}" BorderThickness="1" CornerRadius="4">
-              <ScrollViewer Height="200" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+              <ScrollViewer Height="120" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                 <StackPanel x:Name="worksets_panel" Margin="10,6"/>
               </ScrollViewer>
             </Border>
@@ -116,6 +116,15 @@
           <TextBox x:Name="marks_box" AutomationProperties.Name="Marks to remove" TextChanged="update_summary"/>
           <TextBlock Style="{StaticResource Hint}" Margin="0,4,0,0" TextWrapping="Wrap"
                      Text="Exact match, separate values with commas, e.g. NOT ISSUED. Leave empty to remove nothing."/>
+
+          <TextBlock Style="{StaticResource Label}" Text="Remove building elements by category" Margin="0,18,0,4"/>
+          <DockPanel>
+            <Button DockPanel.Dock="Right" Content="Choose" MinWidth="76" Margin="10,0,0,0" VerticalAlignment="Top"
+                    Click="choose_categories" AutomationProperties.Name="Choose categories to remove"/>
+            <TextBlock x:Name="cats_text" Text="None chosen" VerticalAlignment="Center" TextWrapping="Wrap"/>
+          </DockPanel>
+          <TextBlock Style="{StaticResource Hint}" Margin="0,4,0,0" TextWrapping="Wrap"
+                     Text="Removes every element in these categories. Anything hosted on them goes too."/>
         </StackPanel>
 
         <!-- Right: what gets removed -->

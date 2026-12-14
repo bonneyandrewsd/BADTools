@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """The shared export process.
 
-    open detached → delete excluded worksets → (remove elements by Mark) → (merge kept worksets into one model)
+    open detached → delete excluded worksets → (remove elements by Mark, then by category) → (merge kept worksets into one model)
     → (remove links and imports) → (remove sheets) → (delete views not on sheets) → (purge)
     → save → check → (bundle links) → log
 """
@@ -12,8 +12,8 @@ import time
 
 from Autodesk.Revit.DB import BasicFileInfo
 
-from transmittal import (Cancelled, TransmittalError, cleanup, dialogs, links, log, marks, revit_io, sheets, txn,
-                         worksets)
+from transmittal import (Cancelled, TransmittalError, categories, cleanup, dialogs, links, log, marks, revit_io, sheets,
+                         txn, worksets)
 
 LINKS_REMOVE = "remove"   # strip Revit links, CAD links/imports, point clouds (consultants add their own)
 LINKS_BUNDLE = "bundle"   # copy linked models into a Links folder next to the output
@@ -22,7 +22,8 @@ LINKS_BUNDLE = "bundle"   # copy linked models into a Links folder next to the o
 class TransmittalJob(object):
     def __init__(self, output_root, file_name, exclude=None, delete_views=False,
                  keep_3d=False, purge=False, links_mode=LINKS_REMOVE, keep_worksets=False,
-                 audit=False, fast=True, remove_sheets=None, splash="", revision="", marks=None):
+                 audit=False, fast=True, remove_sheets=None, splash="", revision="", marks=None,
+                 categories=None):
         self.output_root = output_root
         self.file_name = file_name          # without .rvt; also the output folder's name
         self.exclude = exclude or []        # [WorksetInfo]
@@ -37,6 +38,7 @@ class TransmittalJob(object):
         self.splash = splash                # "A000 – Cover", for the record
         self.revision = revision            # the splash sheet's current revision, for the record
         self.marks = marks or []            # remove elements whose Mark is one of these (exact match)
+        self.categories = categories or []  # remove every element in these (labels in categories.CATEGORIES)
 
     @property
     def exclude_ids(self):
@@ -63,6 +65,8 @@ class TransmittalResult(object):
         self.cascade_losses = {}   # category -> elements lost from KEPT worksets
         self.mark_removed = {}     # category -> elements removed by Mark
         self.mark_losses = {}      # category -> unmarked elements lost with them (e.g. doors in a marked wall)
+        self.cat_removed = {}      # category -> elements removed by category
+        self.cat_losses = {}       # category -> other elements lost with them
         self.warnings = []
         self.seconds = 0
 
@@ -74,7 +78,7 @@ class _OutputCheckFailed(Exception):
 STEPS = [
     "Opening a detached copy",
     "Removing worksets",
-    "Removing elements by Mark",
+    "Removing elements by Mark or category",
     "Merging kept worksets into one model",
     "Removing links and imports",
     "Removing sheets",
@@ -109,8 +113,7 @@ def run(app, source, job, report=None, uiapp=None):
             result.warnings.append("Fast method didn't fully work ({}). Re-ran with all worksets open.".format(ex))
             _attempt(app, source, job, result, False, report)
     result.warnings.extend("Revit showed a pop-up during export: {}".format(d) for d in popups.seen)
-    if failures.summary():
-        result.warnings.append(failures.summary())
+    result.warnings.extend(failures.notes())
 
     result.seconds = int(time.time() - started)
     report(len(STEPS), len(STEPS), STEPS[-1])
@@ -150,14 +153,12 @@ def _attempt(app, source, job, result, fast, report):
 
         step(3)
         if job.marks:
-            before = log.count_by_category(doc)
-            result.mark_removed = marks.remove(doc, job.marks)
-            after = log.count_by_category(doc)
-            lost = dict((cat, before[cat] - after.get(cat, 0) - result.mark_removed.get(cat, 0)) for cat in before)
-            result.mark_losses = dict((cat, n) for cat, n in lost.items() if n > 0)
-            if not result.mark_removed:
+            result.mark_removed, result.mark_losses, found = _remove_elements(doc, marks.remove, job.marks, result)
+            if not found:
                 result.warnings.append("No element has the Mark {}. Check the spelling.".format(
                     " or ".join(job.marks)))
+        if job.categories:
+            result.cat_removed, result.cat_losses, _ = _remove_elements(doc, categories.remove, job.categories, result)
 
         step(4)
         if merge:
@@ -223,6 +224,18 @@ def _attempt(app, source, job, result, fast, report):
         result.warnings.extend(warns)
         result.warnings.extend(links.repath(out_path, copied))
         result.links = [os.path.basename(p) for p in copied.values()]
+
+
+def _remove_elements(doc, remove, wanted, result):
+    """Run marks.remove or categories.remove. Returns (removed, also lost with them, whether any matched)."""
+    before = log.count_by_category(doc)
+    removed, refused = remove(doc, wanted)
+    after = log.count_by_category(doc)
+    lost = dict((cat, before[cat] - after.get(cat, 0) - removed.get(cat, 0)) for cat in before)
+    if refused:
+        result.warnings.append("Revit wouldn't remove these, so they are still in the transmittal: {}.".format(
+            ", ".join("{} {}".format(n, cat) for cat, n in sorted(refused.items()))))
+    return removed, dict((cat, n) for cat, n in lost.items() if n > 0), bool(removed or refused)
 
 
 def _check_excluded_gone(path, excluded_names):

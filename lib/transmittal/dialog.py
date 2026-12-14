@@ -12,7 +12,7 @@ from System.Windows.Media.Animation import DoubleAnimation, EasingMode, Exponent
 
 import bonneytools
 from bonneytools import __version__, compat, theme
-from transmittal import TransmittalError, cloud, marks, naming, sources
+from transmittal import TransmittalError, categories, cloud, marks, naming, sources
 from transmittal.exporter import LINKS_BUNDLE, LINKS_REMOVE, TransmittalJob
 from transmittal.log import _duration
 
@@ -172,6 +172,7 @@ class TransmittalDialog(forms.WPFWindow):
     def __init__(self, source):
         self._checks = []  # before loading: XAML events can fire while it loads
         self._sheet_checks = []
+        self._categories = []  # labels of the categories to remove
         forms.WPFWindow.__init__(self, theme.load(XAML, _ICONS), literal_string=True)
         self.source = source
         self.job = None
@@ -352,6 +353,9 @@ class TransmittalDialog(forms.WPFWindow):
         wanted = marks.parse(self.marks_box.Text)
         if wanted:
             parts.append("elements marked {} removed".format(" or ".join(wanted)))
+        if self._categories:
+            n = len(self._categories)
+            parts.append("{} categor{} removed".format(n, "y" if n == 1 else "ies"))
         removing = self._sheets_to_remove()
         if removing and self.sheets_splash.IsChecked:
             parts.append("every sheet but {} removed".format(self._splash.number))
@@ -388,6 +392,17 @@ class TransmittalDialog(forms.WPFWindow):
         text = self.filter_box.Text.strip().lower()
         for cb in self._checks:
             cb.Visibility = _visible(not text or text in cb.Tag.name.lower())
+
+    def choose_categories(self, sender, args):
+        # return_all, then read the ticks: otherwise pyRevit also returns rows that are only highlighted.
+        rows = forms.SelectFromList.show(
+            [forms.TemplateListItem(label, checked=label in self._categories) for label, _ in categories.CATEGORIES],
+            title="Categories to remove", button_name="Use ticked categories", multiselect=True, return_all=True)
+        if rows is None:  # closed without choosing: keep what was ticked before
+            return
+        self._categories = [r.item for r in rows if r.state]
+        self.cats_text.Text = ", ".join(self._categories) or "None chosen"
+        self.update_summary()
 
     def toggle_views(self, sender, args):
         self.keep3d_check.IsEnabled = bool(self.views_check.IsChecked)
@@ -438,6 +453,7 @@ class TransmittalDialog(forms.WPFWindow):
             splash=self._splash.label if self._splash else "",
             revision=self._splash.revision if self._splash else "",
             marks=marks.parse(self.marks_box.Text),
+            categories=list(self._categories),
         )
         self._config.last_output = folder
         if self._splash:
@@ -472,9 +488,14 @@ class ResultDialog(forms.WPFWindow):
             self.links_value.Text = str(result.links_removed + result.imports_removed)
         self.time_value.Text = _duration(result.seconds)
         self.record_button.IsEnabled = bool(result.log_path)
-        notes = len(result.warnings) + (1 if result.cascade_losses else 0)
+        notes = list(result.warnings)
+        if result.cascade_losses:
+            notes.append("Elements hosted on removed worksets were removed too.")
         if notes:
-            self.warn_text.Text = "{} thing{} to check. See the record.".format(notes, "" if notes == 1 else "s")
+            shown = notes[:4]  # the record has them all
+            more = len(notes) - len(shown)
+            self.warn_text.Text = u"\n".join(u"\u2022 " + n for n in shown) + (
+                u"\n\u2026and {} more.".format(more) if more else u"") + u"\nThe record lists everything."
             self.warn_box.Visibility = Visibility.Visible
         self.Loaded += lambda sender, args: _reveal(self.done_head, 250, grow=0.9)
 
