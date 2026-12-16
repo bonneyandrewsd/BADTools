@@ -1,4 +1,4 @@
-# Draws every BAD Tools button icon (96x96 PNG, light and dark ribbon themes), in one style.
+﻿# Draws every BAD Tools button icon (96x96 PNG, light and dark ribbon themes), in one style.
 # Run from the BADTools.extension folder:  powershell -ExecutionPolicy Bypass -File tools\make_icons.ps1
 #
 # Style: isometric (axo) blocks with a thick outline, green roofs with a visible depth edge, and a blue
@@ -6,6 +6,7 @@
 #   Transmittal:       a stepped building (tower on podium) with a send arrow
 #   Shared Parameters: a flat tablet with three ticked lines (a list of parameters)
 #   Add to Families:   a family box with a + badge
+#   Export:            two stacked drawing sheets with an out arrow
 #   About:             a cube with a bold B on its face (the BAD Tools mark)
 #
 # Model units: x runs down-right, y runs down-left, z runs up.
@@ -172,6 +173,25 @@ function New-FabricIcon($path, $t) {
     $bmp.Save($path, [System.Drawing.Imaging.ImageFormat]::Png); $g.Dispose(); $bmp.Dispose()
 }
 
+function New-ExportIcon($path, $t) {
+    $bmp, $g = New-Canvas
+    $script:OX = 40; $script:OY = 34
+    $pen = New-Pen $t.outline 3
+    # Two drawing sheets: the lower one peeks out, the top one has a plan (green room, two walls).
+    foreach ($z in 0, 0.9) {
+        $top = $z + 0.5
+        Box $g $pen $t 0 6 0 4.4 $z $top @()
+        Face $g $pen $t.left @(@(0, 0, $top), @(6, 0, $top), @(6, 4.4, $top), @(0, 4.4, $top))
+    }
+    $top = 1.4
+    Face $g $null $t.greenDark @(@(0.8, 0.8, $top), @(2.8, 0.8, $top), @(2.8, 2.6, $top), @(0.8, 2.6, $top))
+    $line = New-Pen $t.outline 4
+    $g.DrawLine($line, (Iso 3.4 0.8 $top), (Iso 5.2 0.8 $top))
+    $g.DrawLine($line, (Iso 3.4 2.0 $top), (Iso 5.2 2.0 $top))
+    Badge $g $t @(@((P 62 60), (P 82 80)), @((P 70 81), (P 82 80), (P 81 68)))
+    $bmp.Save($path, [System.Drawing.Imaging.ImageFormat]::Png); $g.Dispose(); $bmp.Dispose()
+}
+
 # Colours match the dialogs' accent and success greens (lib/bonneytools/theme.py).
 $light = @{ outline = "#24323F"; left = "#F3F6F8"; right = "#C5D1DB"; window = "#6E8AA3"; windowDark = "#58748C"
             green = "#4CAF50"; greenEdge = "#3E9443"; greenDark = "#2E7D32"; arrow = "#1F5F99" }
@@ -181,6 +201,7 @@ $dark  = @{ outline = "#E3EAF0"; left = "#6A7884"; right = "#505D69"; window = "
 $tab = Join-Path (Split-Path -Parent $PSScriptRoot) "BAD Tools.tab"
 $icons = @(
     @("Handover.panel\Transmittal.pushbutton", { param($p, $t) $script:OX = 31; $script:OY = 56; New-HandoverIcon $p $t }),
+    @("Handover.panel\Export.pushbutton", { param($p, $t) New-ExportIcon $p $t }),
     @("Parameters.panel\SharedParameters.pushbutton", { param($p, $t) New-ParamsIcon $p $t }),
     @("Parameters.panel\AddToFamilies.pushbutton", { param($p, $t) New-FamiliesIcon $p $t }),
     @("Fabric.panel\UValue.pushbutton", { param($p, $t) New-FabricIcon $p $t }),

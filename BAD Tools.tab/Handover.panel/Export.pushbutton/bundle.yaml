@@ -1,0 +1,7 @@
+title: Export
+tooltip: >-
+  Export sheets, views and schedules to PDF, DWG, images and Excel or CSV,
+  with file names built from parameters. Combine PDFs by sheet set or any
+  sheet parameter, and save export sets in the model.
+# doc-project: needs an open project (it exports from the open model).
+context: doc-project

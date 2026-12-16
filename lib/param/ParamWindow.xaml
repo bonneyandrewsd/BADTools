@@ -1,6 +1,6 @@
 <Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        x:Name="win" Title="Param: Shared Parameters" Width="1200" Height="760" MinWidth="960" MinHeight="480"
+        x:Name="win" Title="Shared Parameters" Width="1200" Height="760" MinWidth="960" MinHeight="480"
         WindowStartupLocation="CenterScreen" ShowInTaskbar="False" WindowStyle="None" ResizeMode="CanResize"
         FontFamily="Segoe UI" FontSize="12.5" UseLayoutRounding="True" TextOptions.TextFormattingMode="Display"
         Background="{DynamicResource Bg}" Foreground="{DynamicResource Text}">
@@ -114,17 +114,8 @@
           <TextBlock DockPanel.Dock="Top" Style="{StaticResource Hint}" Margin="0,0,0,8"
                      Text="Click a name to select it. Ctrl+click or Shift+click to select several. Ticking a selected row ticks them all."/>
 
-          <!-- Column headings: widths must match _WIDTHS in dialog.py -->
-          <Grid DockPanel.Dock="Top" Margin="7,0,22,4">
-            <Grid.ColumnDefinitions>
-              <ColumnDefinition Width="26"/>
-              <ColumnDefinition Width="240"/>
-              <ColumnDefinition Width="80"/>
-              <ColumnDefinition Width="150"/>
-              <ColumnDefinition Width="*"/>
-              <ColumnDefinition Width="70"/>
-              <ColumnDefinition Width="130"/>
-            </Grid.ColumnDefinitions>
+          <!-- Column headings: widths come from _WIDTHS in dialog.py; drag the lines to resize -->
+          <Grid x:Name="head_grid" DockPanel.Dock="Top" Margin="7,0,22,4">
             <TextBlock Grid.Column="1" Style="{StaticResource ColHead}" Text="Parameter"/>
             <TextBlock x:Name="in_head" Grid.Column="2" Style="{StaticResource ColHead}" Text="In project"/>
             <TextBlock Grid.Column="3" Style="{StaticResource ColHead}" Text="Status"/>

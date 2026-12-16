@@ -1,0 +1,55 @@
+<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Export" Width="480" SizeToContent="Height"
+        WindowStartupLocation="CenterScreen" ResizeMode="NoResize" ShowInTaskbar="False" WindowStyle="None"
+        FontFamily="Segoe UI" FontSize="12.5" UseLayoutRounding="True" TextOptions.TextFormattingMode="Display"
+        Background="{DynamicResource Bg}" Foreground="{DynamicResource Text}">
+  <WindowChrome.WindowChrome>
+    <WindowChrome CaptionHeight="36" ResizeBorderThickness="0" GlassFrameThickness="0" CornerRadius="0" UseAeroCaptionButtons="False"/>
+  </WindowChrome.WindowChrome>
+  <Window.Resources><!--THEME--></Window.Resources>
+
+  <Border BorderBrush="{StaticResource BorderStrong}" BorderThickness="1">
+    <DockPanel>
+      <Border DockPanel.Dock="Top" Height="36" Background="{StaticResource Surface}" BorderBrush="{StaticResource Border}" BorderThickness="0,0,0,1">
+        <DockPanel>
+          <Button DockPanel.Dock="Right" Style="{StaticResource Chrome}" WindowChrome.IsHitTestVisibleInChrome="True"
+                  AutomationProperties.Name="Close" Click="close">
+            <TextBlock Style="{StaticResource Glyph}" FontSize="10" Text="&#xE8BB;"/>
+          </Button>
+          <Image DockPanel.Dock="Left" Source="__ICON__" Width="18" Height="18" Margin="12,0,8,0" RenderOptions.BitmapScalingMode="HighQuality"/>
+          <TextBlock Text="Export" VerticalAlignment="Center" Foreground="{StaticResource Muted}"/>
+        </DockPanel>
+      </Border>
+
+      <Border DockPanel.Dock="Bottom" Background="{StaticResource Surface}" BorderBrush="{StaticResource Border}" BorderThickness="0,1,0,0">
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="20,12">
+          <Button Content="Close" IsCancel="True" Click="close"/>
+          <Button x:Name="folder_button" Style="{StaticResource Primary}" IsDefault="True" Margin="8,0,0,0" Click="open_folder">
+            <StackPanel Orientation="Horizontal">
+              <TextBlock Style="{StaticResource Glyph}" FontSize="13" Margin="0,0,8,0" Text="&#xED25;"/>
+              <TextBlock Text="Open folder"/>
+            </StackPanel>
+          </Button>
+        </StackPanel>
+      </Border>
+
+      <StackPanel Margin="20,18,20,18">
+        <DockPanel x:Name="done_head">
+          <TextBlock x:Name="head_glyph" DockPanel.Dock="Left" Style="{StaticResource Glyph}" FontSize="24" Margin="0,0,12,0"
+                     Foreground="{StaticResource Success}" Text="&#xE930;"/>
+          <TextBlock x:Name="head_text" FontSize="18" FontWeight="SemiBold" VerticalAlignment="Center"/>
+        </DockPanel>
+        <TextBlock x:Name="counts_text" FontSize="15" Margin="0,14,0,4" TextWrapping="Wrap"/>
+        <TextBlock x:Name="where_text" Style="{StaticResource Hint}" TextWrapping="Wrap"/>
+        <Border x:Name="warn_box" Visibility="Collapsed" Background="{StaticResource WarnBg}" CornerRadius="4" Padding="10,8" Margin="0,12,0,0">
+          <DockPanel>
+            <TextBlock DockPanel.Dock="Left" Style="{StaticResource Glyph}" FontSize="13" Margin="0,2,8,0" VerticalAlignment="Top"
+                       Foreground="{StaticResource WarnText}" Text="&#xE7BA;"/>
+            <TextBlock x:Name="warn_text" TextWrapping="Wrap" Foreground="{StaticResource WarnText}"/>
+          </DockPanel>
+        </Border>
+      </StackPanel>
+    </DockPanel>
+  </Border>
+</Window>
