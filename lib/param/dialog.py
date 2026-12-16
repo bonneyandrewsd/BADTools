@@ -15,29 +15,30 @@ import os
 import traceback
 
 from pyrevit import forms, script
-from System.Windows import (FontWeights, GridLength, GridUnitType, TextTrimming, Thickness,
+from System.Windows import (FontWeights, TextTrimming, Thickness,
                             VerticalAlignment, Visibility)
-from System.Windows.Controls import CheckBox, ColumnDefinition, Grid, ListBoxItem, TextBlock
+from System.Windows.Controls import CheckBox, Grid, ListBoxItem, TextBlock
 from System.Windows.Input import Key
 
 import bonneytools
-from bonneytools import problem, theme
+from bonneytools import problem, theme, winsize
+from bonneytools.columns import Columns
 from param import Cancelled, ParamError, binder, families, project, spfile, status
 
 _HERE = os.path.dirname(__file__)
 XAML = os.path.join(_HERE, "ParamWindow.xaml")
 _ICONS = os.path.join(bonneytools.EXT_ROOT, "BAD Tools.tab", "Parameters.panel", "SharedParameters.pushbutton")
-_WIDTHS = (26, 240, 80, 150, None, 70, 130)  # None = fill. Must match the XAML headings.
+_WIDTHS = (26, 240, 80, 150, None, 70, 130)  # None = fill; the heading gets them too (drag its lines to resize)
 
 PROJECT, FAMILY, ADD_TO_FAMS = "project", "family", "add_to_families"
 
 _MODE = {
     # mode: (window title, classify function, Load button, Remove button, categories column heading)
-    PROJECT: ("Param: Shared Parameters", status.classify, "Load ticked",
+    PROJECT: ("Shared Parameters", status.classify, "Load ticked",
               "Remove ticked from project", "Categories"),
-    FAMILY: ("Param: Shared Parameters in this family", status.classify_family, "Add ticked to this family",
+    FAMILY: ("Shared Parameters in this family", status.classify_family, "Add ticked to this family",
              "Remove ticked from this family", ""),
-    ADD_TO_FAMS: ("Param: Families", status.classify_ready, "Add ticked to ticked families",
+    ADD_TO_FAMS: ("Add to Families", status.classify_ready, "Add ticked to ticked families",
                   "Remove ticked from ticked families", ""),
 }
 
@@ -74,6 +75,9 @@ class Row(object):
         self.clash = clash
         self.classify = classify
         self.mode = mode
+        self.cols = Columns(_WIDTHS)
+        self.cols.add(self.head_grid)
+        self.cols.grips(self.head_grid, self.FindResource("ColumnGrip"))
         self.extra = False  # in the project but not in the file: can only be removed
         self.status = None
         self.item = None
@@ -195,6 +199,7 @@ class ParamWindow(forms.WPFWindow):
         else:
             self.summary_text.Text = "Choose a shared parameter file with Browse."
         self._load_panel()
+        winsize.remember(self, "param", [self.param_list, self.cat_panel.Parent, self.fam_panel.Parent])
 
     # --- loading the file and the project/family ----------------------------
 
@@ -229,6 +234,7 @@ class ParamWindow(forms.WPFWindow):
 
     def _render(self):
         self.param_list.Items.Clear()
+        self.cols.forget_rows()
         group = None
         for row in sorted(self.rows, key=lambda r: (r.extra, r.sp.group.lower(), r.sp.name.lower())):
             if row.sp.group != group:
@@ -240,11 +246,7 @@ class ParamWindow(forms.WPFWindow):
         self.refilter()
 
     def _make_row(self, row):
-        grid = Grid()
-        for w in _WIDTHS:
-            col = ColumnDefinition()
-            col.Width = GridLength(1, GridUnitType.Star) if w is None else GridLength(w)
-            grid.ColumnDefinitions.Add(col)
+        grid = self.cols.add(Grid())
 
         row.check = CheckBox()
         row.check.VerticalAlignment = VerticalAlignment.Center
@@ -580,7 +582,7 @@ class ParamWindow(forms.WPFWindow):
                 "Remove {} project parameter(s) from {}?\n\n{}\n\n{} value(s) in total will be lost. {}\n\n"
                 "Families that contain these parameters keep their own copy.".format(
                     len(ticked), self.doc.Title, "\n".join(lines[:25]), total, self._LOSS),
-                title="Param: remove", yes=True, no=True):
+                title="Remove parameters", yes=True, no=True):
             return
         outcomes = binder.remove(self.doc, [self._job(r) for r in ticked])
         removed = sum(1 for o in outcomes if o.result == binder.REMOVED)
@@ -596,7 +598,7 @@ class ParamWindow(forms.WPFWindow):
     def _remove_family(self, ticked):
         if not forms.alert("Remove {} parameter(s) from {}?\n\n{}\n\n{}".format(
                 len(ticked), self.doc.Title, "\n".join(r.sp.name for r in ticked[:25]), self._LOSS),
-                title="Param: remove", yes=True, no=True):
+                title="Remove parameters", yes=True, no=True):
             return
         results = families.remove_in_family_editor(self.doc, self._fam_jobs(ticked))
         self._report_families(results, one_family=True)
@@ -611,7 +613,7 @@ class ParamWindow(forms.WPFWindow):
                 "Library files are not changed.\n\n{}".format(
                     len(ticked), len(infos), "y" if len(infos) == 1 else "ies",
                     "\n".join(r.sp.name for r in ticked[:25]), self.doc.Title, self._LOSS),
-                title="Param: remove", yes=True, no=True):
+                title="Remove parameters", yes=True, no=True):
             return
         jobs = self._fam_jobs(ticked)
         with forms.ProgressBar(title="Removing parameters from families", cancellable=True) as bar:
@@ -694,7 +696,7 @@ class ParamWindow(forms.WPFWindow):
             return
 
         out = script.get_output()
-        out.print_md("## Param: {} families".format("Remove from" if removing else "Add to"))
+        out.print_md("## {} families".format("Remove from" if removing else "Add to"))
         out.print_md(summary)
         for name in sorted(by_family, key=lambda n: n.lower()):
             rs = by_family[name]

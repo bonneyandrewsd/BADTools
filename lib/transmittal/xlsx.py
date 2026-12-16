@@ -22,17 +22,18 @@ COL_WIDTHS = (32, 84)        # in Excel's "characters" units
 LINE_HEIGHT = 15.0           # points per wrapped line at 11pt
 
 # Style ids (positions in cellXfs below)
-_DEFAULT, _TITLE, _SUBTITLE, _SECTION, _LABEL, _VALUE, _WARN, _HEAD = range(8)
+_DEFAULT, _TITLE, _SUBTITLE, _SECTION, _LABEL, _VALUE, _WARN, _HEAD, _PLAIN, _BOLD, _BIG = range(11)
 
 _STYLES = u"""<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
-  <fonts count="6">
+  <fonts count="7">
     <font><sz val="11"/><name val="Calibri"/></font>
     <font><b/><sz val="11"/><name val="Calibri"/></font>
     <font><b/><sz val="16"/><color rgb="FF1F3A5F"/><name val="Calibri"/></font>
     <font><sz val="11"/><color rgb="FF5A6773"/><name val="Calibri"/></font>
     <font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font>
     <font><sz val="11"/><color rgb="FF8A5A00"/><name val="Calibri"/></font>
+    <font><b/><sz val="13"/><name val="Calibri"/></font>
   </fonts>
   <fills count="5">
     <fill><patternFill patternType="none"/></fill>
@@ -49,7 +50,7 @@ _STYLES = u"""<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
     </border>
   </borders>
   <cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>
-  <cellXfs count="8">
+  <cellXfs count="11">
     <xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>
     <xf numFmtId="0" fontId="2" fillId="0" borderId="0" xfId="0" applyFont="1"/>
     <xf numFmtId="0" fontId="3" fillId="0" borderId="0" xfId="0" applyFont="1"/>
@@ -58,6 +59,9 @@ _STYLES = u"""<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
     <xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment horizontal="left" vertical="top" wrapText="1"/></xf>
     <xf numFmtId="0" fontId="5" fillId="0" borderId="1" xfId="0" applyFont="1" applyBorder="1" applyAlignment="1"><alignment vertical="top" wrapText="1"/></xf>
     <xf numFmtId="0" fontId="1" fillId="4" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="top" wrapText="1"/></xf>
+    <xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0" applyAlignment="1"><alignment vertical="center" wrapText="1"/></xf>
+    <xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1" applyAlignment="1"><alignment vertical="center" wrapText="1"/></xf>
+    <xf numFmtId="0" fontId="6" fillId="0" borderId="0" xfId="0" applyFont="1" applyAlignment="1"><alignment vertical="center"/></xf>
   </cellXfs>
   <cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>
 </styleSheet>"""
@@ -178,18 +182,110 @@ class Sheet(object):
             ("xl/styles.xml", _STYLES),
             ("xl/worksheets/sheet1.xml", self._sheet_xml()),
         ]
-        stream = FileStream(path, FileMode.Create)
+        return _write_parts(path, parts)
+
+
+# --- Plain tables (Export's schedules): one tab per table, first row bold --------------------
+
+_BAD_TAB_CHARS = u'[]:*?/\\'
+
+
+def tab_names(names):
+    """Excel tab names: at most 31 characters, none of []:*?/\\, never repeated (capitals ignored)."""
+    out, seen = [], set()
+    for name in names:
+        base = u"".join(c for c in u"{}".format(name) if c not in _BAD_TAB_CHARS).strip(u"' ")[:31] or u"Sheet"
+        tab, n = base, 1
+        while tab.lower() in seen:
+            n += 1
+            suffix = u" ({})".format(n)
+            tab = base[:31 - len(suffix)] + suffix
+        seen.add(tab.lower())
+        out.append(tab)
+    return out
+
+
+def _col_name(index):
+    name = u""
+    index += 1
+    while index:
+        index, rem = divmod(index - 1, 26)
+        name = u"ABCDEFGHIJKLMNOPQRSTUVWXYZ"[rem] + name
+    return name
+
+
+_KINDS = {"title": _BIG, "heading": _BOLD, "text": _PLAIN}
+
+
+def _table_xml(rows, widths, freeze):
+    """rows: [(cells, kind, height)], kind "title" (bold, larger, not wrapped), "heading" (bold) or "text".
+    Plain black text on Excel's own grid: no fills or colours. `freeze` rows stay in view when scrolling."""
+    out = [u'<?xml version="1.0" encoding="UTF-8" standalone="yes"?>',
+           u'<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">',
+           u'<sheetPr><pageSetUpPr fitToPage="1"/></sheetPr><sheetViews><sheetView workbookViewId="0">']
+    if freeze:
+        out.append(u'<pane ySplit="{0}" topLeftCell="A{1}" activePane="bottomLeft" state="frozen"/>'.format(freeze, freeze + 1))
+    out.append(u'</sheetView></sheetViews><sheetFormatPr defaultRowHeight="21"/>')
+    if widths:
+        out.append(u'<cols>')
+        out.extend(u'<col min="{0}" max="{0}" width="{1}" customWidth="1"/>'.format(c + 1, w) for c, w in enumerate(widths))
+        out.append(u'</cols>')
+    out.append(u'<sheetData>')
+    for r, (cells, kind, height) in enumerate(rows, 1):
+        out.append(u'<row r="{}" ht="{}" customHeight="1">'.format(r, height))
+        for c, text in enumerate(cells):
+            if u"{}".format(text) == u"":
+                continue
+            out.append(u'<c r="{}{}" s="{}" t="inlineStr"><is><t xml:space="preserve">{}</t></is></c>'.format(
+                _col_name(c), r, _KINDS[kind], _esc(text)))
+        out.append(u'</row>')
+    out.append(u'</sheetData>')
+    out.append(u'<pageMargins left="0.5" right="0.5" top="0.6" bottom="0.6" header="0.3" footer="0.3"/>')
+    out.append(u'<pageSetup paperSize="9" orientation="landscape" fitToWidth="1" fitToHeight="0"/>')
+    out.append(u'</worksheet>')
+    return u"".join(out)
+
+
+def save_tables(path, tables):
+    """tables: [(tab name, rows, column widths, rows to freeze)], rows as _table_xml takes them. One tab each."""
+    tabs = tab_names([t[0] for t in tables])
+    n = len(tables)
+    types = u"".join(u'<Override PartName="/xl/worksheets/sheet{}.xml" ContentType="application/vnd.openxmlformats-'
+                     u'officedocument.spreadsheetml.worksheet+xml"/>'.format(i) for i in range(1, n + 1))
+    content_types = _CONTENT_TYPES.replace(
+        u'<Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.'
+        u'spreadsheetml.worksheet+xml"/>', types)
+    rels = u"".join(u'<Relationship Id="rId{0}" Type="http://schemas.openxmlformats.org/officeDocument/2006/'
+                    u'relationships/worksheet" Target="worksheets/sheet{0}.xml"/>'.format(i) for i in range(1, n + 1))
+    workbook_rels = (u'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.'
+                     u'openxmlformats.org/package/2006/relationships">{}<Relationship Id="rId{}" Type="http://schemas.'
+                     u'openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>'
+                     u'</Relationships>').format(rels, n + 1)
+    sheets = u"".join(u'<sheet name="{}" sheetId="{}" r:id="rId{}"/>'.format(_esc(t), i, i) for i, t in enumerate(tabs, 1))
+    workbook = (u'<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+                u'<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" '
+                u'xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">'
+                u'<sheets>{}</sheets></workbook>').format(sheets)
+    parts = [("[Content_Types].xml", content_types), ("_rels/.rels", _ROOT_RELS), ("xl/workbook.xml", workbook),
+             ("xl/_rels/workbook.xml.rels", workbook_rels), ("xl/styles.xml", _STYLES)]
+    parts.extend(("xl/worksheets/sheet{}.xml".format(i), _table_xml(rows, widths, freeze))
+                 for i, (_, rows, widths, freeze) in enumerate(tables, 1))
+    return _write_parts(path, parts)
+
+
+def _write_parts(path, parts):
+    stream = FileStream(path, FileMode.Create)
+    try:
+        archive = ZipArchive(stream, ZipArchiveMode.Create)
         try:
-            archive = ZipArchive(stream, ZipArchiveMode.Create)
-            try:
-                for name, xml in parts:
-                    writer = StreamWriter(archive.CreateEntry(name).Open(), UTF8Encoding(False))
-                    try:
-                        writer.Write(xml)
-                    finally:
-                        writer.Dispose()
-            finally:
-                archive.Dispose()
+            for name, xml in parts:
+                writer = StreamWriter(archive.CreateEntry(name).Open(), UTF8Encoding(False))
+                try:
+                    writer.Write(xml)
+                finally:
+                    writer.Dispose()
         finally:
-            stream.Dispose()
-        return path
+            archive.Dispose()
+    finally:
+        stream.Dispose()
+    return path

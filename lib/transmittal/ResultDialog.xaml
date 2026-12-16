@@ -1,6 +1,6 @@
 <Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="Handover" Width="480" SizeToContent="Height"
+        Title="Transmittal" Width="480" SizeToContent="Height"
         WindowStartupLocation="CenterScreen" ResizeMode="NoResize" ShowInTaskbar="False" WindowStyle="None"
         FontFamily="Segoe UI" FontSize="12.5" UseLayoutRounding="True" TextOptions.TextFormattingMode="Display"
         Background="{DynamicResource Bg}" Foreground="{DynamicResource Text}">
@@ -19,7 +19,7 @@
             <TextBlock Style="{StaticResource Glyph}" FontSize="10" Text="&#xE8BB;"/>
           </Button>
           <Image DockPanel.Dock="Left" Source="__ICON__" Width="18" Height="18" Margin="12,0,8,0" RenderOptions.BitmapScalingMode="HighQuality"/>
-          <TextBlock Text="Handover" VerticalAlignment="Center" Foreground="{StaticResource Muted}"/>
+          <TextBlock Text="Transmittal" VerticalAlignment="Center" Foreground="{StaticResource Muted}"/>
         </DockPanel>
       </Border>
 

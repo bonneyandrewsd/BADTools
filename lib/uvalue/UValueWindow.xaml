@@ -1,11 +1,11 @@
 <Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="U-Value" Width="940" SizeToContent="Height"
-        WindowStartupLocation="CenterScreen" ResizeMode="NoResize" ShowInTaskbar="False" WindowStyle="None"
+        Title="U-Value" Width="940" MinWidth="940" SizeToContent="Height"
+        WindowStartupLocation="CenterScreen" ResizeMode="CanResize" ShowInTaskbar="False" WindowStyle="None"
         FontFamily="Segoe UI" FontSize="12.5" UseLayoutRounding="True" TextOptions.TextFormattingMode="Display"
         Background="{DynamicResource Bg}" Foreground="{DynamicResource Text}">
   <WindowChrome.WindowChrome>
-    <WindowChrome CaptionHeight="36" ResizeBorderThickness="0" GlassFrameThickness="0" CornerRadius="0" UseAeroCaptionButtons="False"/>
+    <WindowChrome CaptionHeight="36" ResizeBorderThickness="6" GlassFrameThickness="0" CornerRadius="0" UseAeroCaptionButtons="False"/>
   </WindowChrome.WindowChrome>
   <Window.Resources><!--THEME-->
     <Style x:Key="Cell" TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">

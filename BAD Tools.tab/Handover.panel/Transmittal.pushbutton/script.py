@@ -31,7 +31,7 @@ def _start_option(source):
 
 def main():
     if not compat.is_supported():
-        forms.alert("Handover needs Revit {} or later.".format(compat.MIN_SUPPORTED), title="Handover")
+        forms.alert("Transmittal needs Revit {} or later.".format(compat.MIN_SUPPORTED), title="Transmittal")
         return
     source = None
     try:
@@ -50,7 +50,7 @@ def main():
             result = exporter.run(HOST_APP.app, source, job, report, uiapp=__revit__)  # noqa: F821
         dialog.show_result(result)
     except Cancelled:
-        forms.alert("Transmittal cancelled. Nothing was created.", title="Handover")
+        forms.alert("Transmittal cancelled. Nothing was created.", title="Transmittal")
     except TransmittalError as ex:
         problem.show(TOOL, u"{}\n\nYour model wasn't changed.".format(ex), HERE, doc=_doc(),
                      trace=traceback.format_exc(), extra=[("Start option", _start_option(source))])

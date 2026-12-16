@@ -32,6 +32,31 @@ One tab, **BAD Tools**, four panels:
   Errors Revit can't fix by deleting elements undo only that step (`QuietFailures` rolls it back, no
   pop-up) and Revit's own words go in the record; the done screen lists the first 4 warnings in full.
   Design: `docs/handover/ADR-001..004`.
+- **Handover ▸ Export** (projects, added 2026-12-15, `lib/sheetexport/`): tick sheets, views and schedules (three
+  tabs), then outputs: PDF (Revit's own exporter, each file a one-view "combined" export so it takes our name), DWG
+  (saved setup or Revit's defaults, `MergedViews`, the `.pcp` Revit writes is deleted), image (Revit names it
+  `<path> - Sheet - …`, renamed after), schedules (cell text split into title / headings / data by `tables.split`, written plain by
+  `transmittal.xlsx.save_tables`: bold headings, fitted widths capped at 40 so long text wraps, no colours (owner's
+  choice), or CSV with one BOM).
+  Names are `{Parameter Name}` patterns (one for sheets, one for views/schedules), `names.render` cleans them;
+  PDFs combine per sheet, all, or per group (sheet set or any sheet parameter; views = group "Views"). A parameter
+  name can exist twice on one element (a sheet's own "Sheet Number" and the empty one every view has): an empty
+  value never replaces a filled one (`collect.element_values`). Ticking a sheet ticks its schedules. Export sets
+  are JSON in Extensible Storage on one DataStorage element (`storage.py`, schema id never to change); the last
+  settings and folder are per user in `[Export_config]`. Exporting never changes the model. Design:
+  `docs/superpowers/specs/2026-12-15-export-design.md`.
+  Two name boxes (sheets; views and schedules) always shown, used by every format; "+ Add parameters" takes
+  several at once (`names.join_pieces`). Saved file names are per user, any project (`namings` in
+  `[Export_config]`), unlike export sets (in the model). Title blocks are read in one pass (`_title_blocks`: a
+  search per sheet took 15 s for 53 sheets). A single `doc.Export` of a 3D view in a big model can take many
+  minutes with Revit "Not Responding" (16 Dec 2026, owner had to force-close): Export asks before including 3D
+  views. Cancel only works between files.
+  **Advanced settings** (`advanced.py` pure + `AdvancedWindow.xaml`, added 2026-12-16): PDF paper size/orientation,
+  centred or bottom-left, fit or zoom %, vector dpi and raster quality, what to hide; image fit-to-pixels; DWG version,
+  shared coordinates, xrefs (version/coordinates only with Revit's defaults: a saved setup keeps its own). Values
+  are Revit enum names; `advanced.DEFAULTS` = how Export worked before (owner: "I like how the output is set up").
+  Saved with the export set and last settings; `advanced.clean()` repairs old or partial saves. Each Revit property
+  is set only if that Revit version has it (`outputs._set`). Enter no longer starts an export.
 - **Parameters ▸ Shared Parameters** (projects and the family editor) and **Add to Families** (projects): load, remove and
   regroup shared parameters. Design: `docs/param/ADR-001..005`. Key rules: the user picks categories from a list (no
   destination map); match by GUID, never name; never switch Instance/Type or remove categories of a loaded parameter; the
@@ -86,8 +111,13 @@ instructions for GitHub Desktop and pyRevit. Show what a UI change will look lik
   directly stops at the start with steps (`dialog.OPEN_CENTRAL`). Outputs are always set to not transmitted.
   `BasicFileInfo.IsCentral` is true for locals too: don't use it.
 - Param's list rows are built in code (no WPF data binding to IronPython objects).
+- Resizable list columns: `bonneytools.columns.Columns` gives the heading and every row (separate Grids) the same
+  widths and adds `ColumnGrip` drag lines (Theme.xaml); used by Export and Shared Parameters. U-Value's table is one
+  Grid, so it uses GridSplitters with the same style. Tool windows (Export, Transmittal, U-Value, Param) resize.
+  They reopen at the last size (`bonneytools.winsize.remember`, `[BADTools_windows]`; size only, never position,
+  so a missing second monitor can't hide a window).
 - **Every button keeps a `context:` line** in bundle.yaml (Transmittal, Shared Parameters, About: `zero-doc`; Add to
-  Families, U-Value: `doc-project`). Adding/removing a context, or moving/renaming a button folder, needs a **Revit restart**:
+  Families, U-Value, Export: `doc-project`). Adding/removing a context, or moving/renaming a button folder, needs a **Revit restart**:
   Reload alone gives "Availability Command Load Failure".
 - pyRevit stores per-button settings under the button's name: Transmittal's are in `[Transmittal_config]` (before the
   merge, `[Handover_config]`: `last_output` was asked for again once). `cloud_region` (`US`/`EMEA`) lives there too.
@@ -118,6 +148,7 @@ BAD Tools.tab/            bundle.yaml (panel order), Handover.panel, Parameters.
 lib/bonneytools/             shared: __init__ (version), theme.py + Theme.xaml, compat, about + AboutWindow.xaml
 lib/transmittal/             Transmittal: dialog (+3 XAML), sources, exporter, worksets, cleanup, naming, links, cloud, log, xlsx, ...
 lib/param/                   Parameters: dialog + ParamWindow.xaml, spfile, project, status, binder, families, txn
+lib/sheetexport/             Export: names, sets (pure); collect, outputs, storage, run; dialog + 2 XAML
 lib/uvalue/                  U-Value: data, calc, targets, fire, condensation, model (pure); revit_io, txn, dialog + XAML
 config/naming.json           the office naming rule (unchanged by the merge)
 config/uvalue/               U-Value data: regulations, materials, insulation, conditions, presets (JSON)

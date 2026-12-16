@@ -10,12 +10,12 @@ import os
 from pyrevit import forms
 from System.Windows import (FontWeights, GridLength, HorizontalAlignment, TextAlignment, Thickness,
                             VerticalAlignment, Visibility)
-from System.Windows.Controls import (Border, ComboBox, ComboBoxItem, Grid, Orientation, RowDefinition, StackPanel,
-                                     TextBlock, TextBox)
+from System.Windows.Controls import (Border, ComboBox, ComboBoxItem, Grid, GridSplitter, Orientation, RowDefinition,
+                                     StackPanel, TextBlock, TextBox)
 from System.Windows.Documents import Run
 
 import bonneytools
-from bonneytools import theme
+from bonneytools import theme, winsize
 from uvalue import data, model, revit_io, targets
 
 XAML = os.path.join(os.path.dirname(__file__), "UValueWindow.xaml")
@@ -80,6 +80,7 @@ class UValueWindow(forms.WPFWindow):
             self.load_type(picked)
         elif not self._choose():
             self.ok = False
+        winsize.remember(self, "uvalue")
 
     # ---- small builders ------------------------------------------------------------------------------
     def _fill(self, box, pairs, current, default_first=True):
@@ -215,6 +216,10 @@ class UValueWindow(forms.WPFWindow):
         self._put(head, r, 0, 6)
         for c, text in enumerate((u"Layer (outside to inside)", u"Kind", u"Thickness mm", u"λ W/mK", u"R m²K/W", u"Source")):
             self._put(self._tb(text, "Head"), r, c)
+        for c in range(5):   # drag lines in the heading resize the whole table (one Grid)
+            grip = GridSplitter()
+            grip.Style = self.FindResource("ColumnGrip")
+            self._put(grip, r, c)
 
         def line(row, highlight=False):
             b = Border()

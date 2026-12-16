@@ -1,6 +1,6 @@
 <Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="Handover" Width="460" SizeToContent="Height"
+        Title="Transmittal" Width="460" SizeToContent="Height"
         WindowStartupLocation="CenterScreen" ResizeMode="NoResize" ShowInTaskbar="False" WindowStyle="None"
         FontFamily="Segoe UI" FontSize="12.5" UseLayoutRounding="True" TextOptions.TextFormattingMode="Display"
         Background="{DynamicResource Bg}" Foreground="{DynamicResource Text}">
@@ -19,7 +19,7 @@
                   AutomationProperties.Name="Close" Click="cancel">
             <TextBlock Style="{StaticResource Glyph}" FontSize="10" Text="&#xE8BB;"/>
           </Button>
-          <TextBlock Text="Handover" Margin="14,0,0,0" VerticalAlignment="Center" Foreground="{StaticResource Muted}"/>
+          <TextBlock Text="Transmittal" Margin="14,0,0,0" VerticalAlignment="Center" Foreground="{StaticResource Muted}"/>
         </DockPanel>
       </Border>
 

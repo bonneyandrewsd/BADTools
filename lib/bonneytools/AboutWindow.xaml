@@ -50,6 +50,9 @@
         <TextBlock Style="{StaticResource ToolName}" Text="Transmittal" Margin="0,18,0,2"/>
         <TextBlock Style="{StaticResource Hint}" FontSize="12.5"
                    Text="Makes a clean, ISO 19650-named transmittal model and an Excel record."/>
+        <TextBlock Style="{StaticResource ToolName}" Text="Export"/>
+        <TextBlock Style="{StaticResource Hint}" FontSize="12.5"
+                   Text="Exports sheets, views and schedules to PDF, DWG, images and Excel, named from parameters."/>
         <TextBlock Style="{StaticResource ToolName}" Text="Shared Parameters"/>
         <TextBlock Style="{StaticResource Hint}" FontSize="12.5"
                    Text="Load shared parameters onto the categories you pick, in projects and families."/>

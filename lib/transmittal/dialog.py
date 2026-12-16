@@ -11,7 +11,7 @@ from System.Windows.Media import ScaleTransform, TranslateTransform
 from System.Windows.Media.Animation import DoubleAnimation, EasingMode, ExponentialEase
 
 import bonneytools
-from bonneytools import __version__, compat, theme
+from bonneytools import __version__, compat, theme, winsize
 from transmittal import TransmittalError, categories, cloud, marks, naming, sources
 from transmittal.exporter import LINKS_BUNDLE, LINKS_REMOVE, TransmittalJob
 from transmittal.log import _duration
@@ -130,7 +130,7 @@ def _choose_cloud_source():
     if not models:
         forms.alert(
             "No cloud models found on this PC.\n\nOpen the model once in Revit to make it appear here.",
-            title="Handover",
+            title="Transmittal",
         )
         return None
     picked = forms.SelectFromList.show(
@@ -196,6 +196,7 @@ class TransmittalDialog(forms.WPFWindow):
             self.warnings_text.Text = "\n".join(source.warnings)
             self.warnings_box.Visibility = Visibility.Visible
         self.update_summary()
+        winsize.remember(self, "transmittal")
 
     def _update_name(self):
         """Rebuild the name from Project Information and the splash sheet's revision.

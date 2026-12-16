@@ -10,15 +10,14 @@ LIB = os.path.join(ROOT, "lib", "param")
 
 
 def test_headings_match_row_widths():
+    """Headings and rows line up because both get their columns from the same Columns(_WIDTHS)."""
     xaml = io.open(os.path.join(LIB, "ParamWindow.xaml"), encoding="utf-8").read()
-    head = xaml.split("Column headings")[1].split("</Grid.ColumnDefinitions>")[0]
-    xaml_widths = re.findall(r'Width="([^"]+)"', head)
+    head = xaml.split('x:Name="head_grid"')[1].split("</Grid>")[0]
+    assert "ColumnDefinition" not in head, "the heading must not set its own widths"
     code = io.open(os.path.join(LIB, "dialog.py"), encoding="utf-8").read()
-    widths = re.search(r"_WIDTHS = \(([^)]*)\)", code).group(1)
-    code_widths = ["*" if w.strip() == "None" else w.strip() for w in widths.split(",")]
-    assert xaml_widths == code_widths, (xaml_widths, code_widths)
+    assert "self.cols = Columns(_WIDTHS)" in code and "self.cols.add(self.head_grid)" in code
+    assert "self.cols.add(Grid())" in code   # every row
     assert 'x:Name="in_head"' in xaml
-
 
 if __name__ == "__main__":
     try:
